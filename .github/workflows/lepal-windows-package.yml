@@ -30,6 +30,7 @@ concurrency:
 jobs:
   package:
     runs-on: windows-latest
+    environment: LEPAL
     timeout-minutes: 120
     defaults:
       run:
