@@ -139,6 +139,14 @@ jobs:
           $packageArgs = @('run', 'package:desktop:win:x64', '--unsigned', '--build-version', $env:PACKAGE_VERSION)
           pnpm @packageArgs
           exit $LASTEXITCODE
+      - name: Upload lepal Windows installer
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: lepal-windows-x64-unsigned-${{ steps.settings.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       - name: Summarize lepal build
         env:
           FORK_VERSION: ${{ steps.settings.outputs.fork_version }}
@@ -156,7 +164,7 @@ jobs:
             "- Combined build version: $env:PACKAGE_VERSION",
             "- Commit: $env:GITHUB_SHA",
             '',
-            'Installers are retained only for this hosted-runner build validation; they are not uploaded.',
+            'Download the installer ZIP from the Artifacts section of this run. Retention: 14 days.',
             ''
           )
           foreach ($installer in $installers) {
