@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The C2 panel renders real grouped skills and a read-only detail view. */
+/** The panel renders grouped skills and opens the editor for a writable row. */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SkillExplorerPanel } from '../src/client/panel.tsx'
@@ -27,8 +27,8 @@ it('lists grouped skills, filters by search, and reads a skill body', async () =
             name: 'skill-creator', description: 'Create and improve skills', source: 'bundled', path: '/skills/skill-creator/SKILL.md',
             modelInvocable: true, userInvocable: true, writable: false,
           }, {
-            name: 'project-helper', description: 'Project helper', source: 'project', path: '/workspace/.dsh/skills/project-helper/SKILL.md',
-            modelInvocable: true, userInvocable: true, writable: false,
+            name: 'project-helper', description: 'Project helper', source: 'project-dsh', path: '/workspace/.dsh/skills/project-helper/SKILL.md',
+            modelInvocable: true, userInvocable: true, writable: true,
           }],
         }],
       })
@@ -42,7 +42,8 @@ it('lists grouped skills, filters by search, and reads a skill body', async () =
 
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'creator' } })
   expect(screen.queryByText('project-helper')).toBeNull()
-
-  fireEvent.click(screen.getByRole('button', { name: /skill-creator/ }))
-  await waitFor(() => { expect(screen.getByText(/# Skill Creator/)).toBeTruthy() })
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
+  await waitFor(() => { expect(screen.getByText('project-helper')).toBeTruthy() })
+  fireEvent.click(screen.getByRole('button', { name: 'action.edit' }))
+  await waitFor(() => { expect(screen.getByDisplayValue(/# Skill Creator/)).toBeTruthy() })
 })
