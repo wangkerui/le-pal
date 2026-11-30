@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-本包负责 LePal Skill Explorer 的 Host 半边及其随包提供的 skills。当前 P1-C1 批次通过 `ctx.skills` 注册 `skill-creator`；浏览器面板在下一批加入。包会挂载到 LePal Web 和 Desktop 组合中，使内置 skill 在面板出现前即可使用。
+本包负责 LePal Skill Explorer 的 Host 半边、随包提供的 skills 和只读浏览器面板。它通过 `ctx.skills` 注册 `skill-creator`，通过受认证的只读路由提供分组 skill 元数据和正文，并在 LePal Web 与 Desktop 中挂载带搜索和详情查看的 Skills 列表。
 
 ## 目录
 
@@ -29,7 +29,7 @@ LePal 的正式组合会挂载本包，无需配置。
 
 ### 选择本包的场景
 
-当 LePal 构建需要提供内置 `skill-creator`，并在下一批提供原生 Skill Explorer 面板时使用本包。本包是增量组件，不替代上游 skill registry 或 filesystem provider。
+当 LePal 构建需要提供内置 `skill-creator` 和原生 Skill Explorer 面板时使用本包。本包是增量组件，不替代上游 skill registry 或 filesystem provider。
 
 ### 最小配置
 
@@ -43,7 +43,7 @@ LePal 的正式组合会挂载本包，无需配置。
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 
-Host 半边在 `BUNDLED_SKILL_RANK` 注册 `SkillProvider`。它读取 `skills/skill-creator/SKILL.md`，移除 YAML frontmatter，并把正文暴露为 `skill-creator` 定义。文件及其 Apache-2.0 许可证和 NOTICE 随 `skills/` 发布。C1 的浏览器半边为空壳；C2 加入侧栏面板和本地 skill 操作。
+Host 半边在 `BUNDLED_SKILL_RANK` 注册 `SkillProvider`。它读取 `skills/skill-creator/SKILL.md`，移除 YAML frontmatter，并把正文暴露为 `skill-creator` 定义。文件及其 Apache-2.0 许可证和 NOTICE 随 `skills/` 发布。两个精确 Web 路由负责列出分组 skill 和读取受信任路径；二者都经过 Connection 准入。浏览器半边注册侧栏行和带 key 的中心页，再渲染分组列表和选中正文。写操作仍在 C3。
 
 </details>
 
@@ -72,10 +72,10 @@ Host 半边在 `BUNDLED_SKILL_RANK` 注册 `SkillProvider`。它读取 `skills/s
 <a id="known-limitations-and-deferred-work"></a>
 
 
-C1 包有意保持不完整；这些是分阶段约束，不是隐藏行为。
+C2 包有意保持只读；这些是分阶段约束，不是隐藏行为。
 
-- **尚无面板** — Skill Explorer 侧栏和页面签在 P1-C2 加入。
-- **尚无本地 skill 操作** — 创建、编辑、导入和移入 `.trash` 随面板加入。
+- **只读面板** — 创建、编辑、导入和移入 `.trash` 在 P1-C3 加入。
+- **Registry 加本地根** — 列表合并 Host registry 与项目、用户 skill 根；自定义 provider 根只使用 registry 路径。
 - **只有一个内置 skill** — `skill-reviewer` 在 creator 内容评审后加入。
 - **Python 辅助脚本是可选项** — `package_skill.py` 和 `aggregate_benchmark.py` 只使用 Python 标准库；没有 Python 时 skill 仍可使用。
 - **Apache-2.0 资产** — `skills/skill-creator` 保留其上游许可证；包本身为 MIT。

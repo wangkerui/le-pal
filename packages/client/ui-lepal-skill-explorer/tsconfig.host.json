@@ -5,9 +5,11 @@
     "outDir": "lib/types",
     "tsBuildInfoFile": "lib/tsconfig.host.tsbuildinfo"
   },
-  "files": ["src/index.ts"],
+  "files": ["src/index.ts", "src/collect.ts"],
   "references": [
     { "path": "../../../vendor/cordis" },
+    { "path": "../../host/webserver" },
+    { "path": "../connection/tsconfig.host.json" },
     { "path": "../../skill/skill" }
   ]
 }

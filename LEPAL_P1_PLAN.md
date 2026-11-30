@@ -12,7 +12,7 @@ P1 只做三项：
 
 ## 当前实施状态
 
-P1-C1 已加入 `packages/client/ui-lepal-skill-explorer` 的包骨架、Host `SkillProvider`、Apache-2.0 归属文件和适配后的 `skill-creator`。浏览器面板、本地 skill 操作和 `skill-reviewer` 仍在后续批次。
+P1-C1 已加入 `packages/client/ui-lepal-skill-explorer` 的包骨架、Host `SkillProvider`、Apache-2.0 归属文件和适配后的 `skill-creator`。P1-C2 已加入只读列表/详情 Host 路由、项目与用户 skill 扫描、侧栏入口和 Skills 面板。写操作和 `skill-reviewer` 仍在后续批次。
 
 ## 上游合并原则
 

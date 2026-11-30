@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package owns the LePal Skill Explorer host half and the bundled skills it ships. The current P1-C1 batch registers the `skill-creator` skill through `ctx.skills`; the browser panel is added in the next batch. The package is mounted in the LePal Web and Desktop compositions so the bundled skill is available before the panel exists.
+This package owns the LePal Skill Explorer host half, the bundled skills it ships, and the read-only browser panel. It registers `skill-creator` through `ctx.skills`, serves grouped skill metadata and bodies over authenticated read-only routes, and mounts a Skills list with search and detail view in LePal Web and Desktop.
 
 ## Table of Contents
 
@@ -29,7 +29,7 @@ The shipped LePal compositions mount this package. It requires no configuration.
 
 ### When to choose it
 
-Choose it when a LePal build should expose the bundled `skill-creator` skill and, in the next batch, the native Skill Explorer panel. The package is additive: it does not replace the upstream skill registry or filesystem provider.
+Choose it when a LePal build should expose the bundled `skill-creator` skill and the native Skill Explorer panel. The package is additive: it does not replace the upstream skill registry or filesystem provider.
 
 ### Minimal configuration
 
@@ -43,7 +43,7 @@ The package has no configuration fields.
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The host half registers a `SkillProvider` at `BUNDLED_SKILL_RANK`. It reads `skills/skill-creator/SKILL.md`, removes the YAML frontmatter, and exposes the body as the `skill-creator` definition. The file and its Apache-2.0 license and NOTICE are shipped under `skills/`. The browser half is an empty shell in C1; C2 adds the sidebar panel and local skill operations.
+The host half registers a `SkillProvider` at `BUNDLED_SKILL_RANK`. It reads `skills/skill-creator/SKILL.md`, removes the YAML frontmatter, and exposes the body as the `skill-creator` definition. The file and its Apache-2.0 license and NOTICE are shipped under `skills/`. Two exact Web routes list grouped skills and read one trusted path; both pass through Connection admission. The browser half registers the sidebar row and the keyed center page, then renders the grouped list and selected body. Write operations remain in C3.
 
 </details>
 
@@ -72,10 +72,10 @@ The `skill-creator` name and description enter the skill catalog whenever the pa
 <a id="known-limitations-and-deferred-work"></a>
 
 
-The C1 package is intentionally incomplete; these are staged constraints, not hidden behavior.
+The C2 package is intentionally read-only; these are staged constraints, not hidden behavior.
 
-- **No panel yet** — the Skill Explorer sidebar and tabs arrive in P1-C2.
-- **No local skill operations yet** — create, edit, import, and trash routes arrive with the panel.
+- **Read-only panel** — create, edit, import, and trash routes arrive in P1-C3.
+- **Registry plus local roots** — the list merges the Host registry with project and user skill roots; custom provider roots use the registry path only.
 - **Only one bundled skill** — `skill-reviewer` is added after the creator content is reviewed.
 - **Python helpers are optional** — `package_skill.py` and `aggregate_benchmark.py` use only the Python standard library; the skill still works without Python.
 - **Apache-2.0 asset** — `skills/skill-creator` remains under its upstream license; the package itself is MIT.
