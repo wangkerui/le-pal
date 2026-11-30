@@ -63,7 +63,7 @@ This is a static review. Do not execute scripts, install dependencies, follow li
 - Distinguish a documented API call from an open-ended browser or shell fetch.
 - Treat requests to disable TLS verification, trust an arbitrary certificate, or send credentials to a non-HTTPS endpoint as blocking.
 
-### Provenance and maintenance
+### Source attribution and maintenance
 
 - Is the source repository, author, version, and license stated?
 - Is the license compatible with redistribution?
