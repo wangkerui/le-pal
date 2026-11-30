@@ -378,9 +378,13 @@
     - id: ui-lepal-brand
       name: '@deepseek-ai/dsh-client-ui-lepal-brand'
 
-    # Host half registers the bundled LePal skill-creator; the browser panel is added in P1-C2.
+    # Host half registers the bundled LePal skills; the browser half is the Skill Explorer panel.
     - id: ui-lepal-skill-explorer
       name: '@deepseek-ai/dsh-client-ui-lepal-skill-explorer'
+
+    # LePal feedback entry in the sidebar footer; opens the collection form.
+    - id: ui-lepal-feedback
+      name: '@deepseek-ai/dsh-client-ui-lepal-feedback'
 
     - id: ui-attachment
       name: '@deepseek-ai/dsh-client-ui-attachment'

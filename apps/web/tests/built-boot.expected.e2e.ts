@@ -28,6 +28,9 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
   expect(screen.queryByText('LePal Local Build')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Account menu' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Skills' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  const settingsDialog = await screen.findByRole('dialog', { name: 'Settings' })
+  await within(settingsDialog).findByRole('button', { name: 'Feedback' })
   // The compact layout dropped group session counts; the fixture workspace
   // group row renders immediately with its sessions beneath it.
   const fixtureGroup = (await within(tree).findAllByText('fixture'))
