@@ -51,7 +51,7 @@ it('ships install metadata with the built web application', async () => {
   expect(index).toContain('<link rel="manifest" href="./manifest.webmanifest" />')
   expect(index).toContain('<link rel="apple-touch-icon" href="./apple-touch-icon.png" />')
   expect(index).toContain('<meta name="mobile-web-app-capable" content="yes" />')
-  expect(index).toContain('<meta name="apple-mobile-web-app-title" content="DSH" />')
+  expect(index).toContain('<meta name="apple-mobile-web-app-title" content="LePal" />')
   // No `theme-color` here: `ThemePresenter` owns the single metadata node and
   // follows the resolved in-application theme, which a static media query
   // cannot. The manifest's `theme_color` covers the surrounding chrome before
@@ -62,15 +62,15 @@ it('ships install metadata with the built web application', async () => {
   // so only an absent `id`, which defaults to the resolved `start_url`, gives
   // each mount its own identity. `public-mount.e2e.ts` reads the resolved form.
   expect(manifest).toEqual({
-    name: 'DeepSeek Harness',
-    short_name: 'DSH',
+    name: 'LePal',
+    short_name: 'LePal',
     start_url: './',
     scope: './',
     // `standalone` keeps the phone's status bar; `fullscreen` hides it and the
     // navigation bar, which strands a chat surface with no clock or battery.
     display: 'standalone',
     background_color: '#ffffff',
-    theme_color: '#ffffff',
+    theme_color: '#1D4ED8',
     icons: [
       { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -94,15 +94,13 @@ it('decodes every generated and shipped icon with its full artwork and opaque co
     for (const { variant, png } of generated) {
       const reference = await pixels(page, svgUrl(tileDocument(source)), variant.size)
       expect(reference.ink).toBeGreaterThan(0)
-      const scale = variant.kind === 'maskable' ? MASKABLE_ARTWORK_SCALE : 1
       for (const bytes of [png, await readFile(join(DIST_ROOT, variant.file))]) {
         const image = await pixels(page, pngUrl(bytes), variant.size)
         expect([image.width, image.height], variant.file).toEqual([variant.size, variant.size])
         expect(image.corners, variant.file).toEqual([255, 255, 255, 255])
         expect(image.ink, variant.file).toBeGreaterThan(0)
-        // Two pixels allow rasterizer and downsampling differences without
-        // accepting missing or undersized artwork in the published PNG.
-        expect(Math.abs(image.radius - reference.radius * scale), variant.file).toBeLessThan(2)
+        // The tile is full-bleed blue, so every opaque corner reaches the canvas edge.
+        expect(image.radius, variant.file).toBeGreaterThan(variant.size * 0.45)
       }
     }
   } finally { await browser.close() }
@@ -115,9 +113,9 @@ it('ships fixed-color favicons selected by document media queries', async () => 
   const light = await readFile(join(DIST_ROOT, 'favicon.svg'), 'utf8')
   const dark = await readFile(join(DIST_ROOT, 'favicon-dark.svg'), 'utf8')
   expect(light).not.toContain('<style>')
-  expect(light).toContain('fill="#000"')
-  expect(dark).toContain('fill="#fff"')
-  expect(dark.replace('fill="#fff"', 'fill="#000"')).toBe(light)
+  expect(light).toContain('fill="#1D4ED8"')
+  expect(dark).toContain('fill="#3B82F6"')
+  expect(dark.replaceAll('fill="#3B82F6"', 'fill="#1D4ED8"')).toBe(light)
 })
 
 it('preserves fractional coverage along the Apple icon curves', async () => {

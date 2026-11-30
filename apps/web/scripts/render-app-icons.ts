@@ -1,18 +1,14 @@
 /**
- * Render the install icons of the Web application from the official
- * application tile.
+ * Render the install icons of the Web application from the LePal application
+ * tile.
  *
  * A browser installs a Web App only with a raster 192px and a 512px icon, masks
  * the icon it puts on the home screen, and has no manifest support for iOS,
- * which reads `apple-touch-icon` instead. The whale favicon is the bare mark
- * drawn edge to edge: handed to a launcher directly it loses its fins to the
- * mask, and it carries neither the tile nor a background of its own. This
- * script rasterizes the official application tile (`apps/desktop/resources/icon.svg`,
- * the artwork the desktop application ships) into the committed PNGs under
- * `public/`. Every variant crops the tile's drop shadow, which belongs to a
- * desktop window rather than a launcher; the maskable variant additionally
- * scales the whale inside the safe zone a platform mask may crop, leaving the
- * tile's own gradient to fill the icon so no mask meets a seam.
+ * which reads `apple-touch-icon` instead. This script rasterizes the LePal
+ * application tile (`apps/desktop/resources/icon.svg`, the artwork the desktop
+ * application ships) into the committed PNGs under `public/`. Every variant
+ * fills the canvas with the brand blue; the maskable variant scales the mark
+ * inside the safe zone a platform mask may crop.
  *
  * The committed PNGs are the output; rerun
  * `pnpm --filter @deepseek-ai/dsh-web-frontend run render:app-icons` after the
@@ -25,7 +21,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 
-/** Vector source owned by the desktop application; 1104 units square with the tile inset. */
+/** Vector source owned by the desktop application; 1024 units square. */
 export const TILE_SOURCE = fileURLToPath(new URL('../../desktop/resources/icon.svg', import.meta.url))
 
 /** Directory the generated PNGs are committed to. */
@@ -34,8 +30,8 @@ export const ICON_OUTPUT_DIRECTORY = fileURLToPath(new URL('../public/', import.
 /** Tile edge in source units; every render density is expressed against it. */
 const TILE_EDGE = 1024
 
-/** Tile inset in the source canvas: the drop shadow occupies the surrounding band. */
-const TILE_INSET = { x: 40, y: 32 } as const
+/** The LePal source fills its own canvas. */
+const TILE_INSET = { x: 0, y: 0 } as const
 
 /** Tile centre in source units, the fixed point of the maskable scale. */
 const TILE_CENTER = { x: TILE_INSET.x + TILE_EDGE / 2, y: TILE_INSET.y + TILE_EDGE / 2 } as const
@@ -48,9 +44,8 @@ const RENDER_SCALE = 4
 
 /**
  * Fraction of a maskable icon the artwork keeps: the platform may crop the
- * border outside it. The tile's own ink reaches 0.461 of its edge from the
- * centre, so 0.868 is the largest scale a circular mask still shows whole;
- * `pwa-manifest.e2e.ts` checks the committed artwork against that circle.
+ * border outside it. The LePal mark reaches 0.4375 of its edge from the centre;
+ * 0.82 keeps it inside the 0.4 safe radius.
  */
 export const MASKABLE_ARTWORK_SCALE = 0.82
 
@@ -59,12 +54,6 @@ export const MASKABLE_SAFE_RADIUS_RATIO = 0.4
 
 /** Root element of the source document, rewritten to crop the canvas to the tile. */
 const SOURCE_ROOT = /^<svg[^>]*>/u
-
-/** The tile group's drop shadow; stripped because a launcher icon has no window around it. */
-const TILE_SHADOW_GROUP = '<g filter="url(#filter0_d_1637_371)">'
-
-/** The whale group inside the tile; the only element a maskable icon scales. */
-const TILE_ARTWORK_GROUP = '<g filter="url(#filter1_ddi_1637_371)">'
 
 /** One committed install icon: the manifest or link member it serves and its edge in pixels. */
 export interface AppIconVariant {
@@ -106,33 +95,31 @@ function reparent(source: string): string {
   const trimmed = source.trim()
   const root = SOURCE_ROOT.exec(trimmed)
   if (root === null) throw new Error('app icons: the tile source has no root element')
-  if (!trimmed.includes(TILE_SHADOW_GROUP)) throw new Error('app icons: the tile source has no shadowed tile group')
-  if (!trimmed.includes(TILE_ARTWORK_GROUP)) throw new Error('app icons: the tile source has no artwork group')
-  return `${croppedRoot()}${trimmed.slice(root[0].length).replace(TILE_SHADOW_GROUP, '<g>')}`
+  const close = trimmed.lastIndexOf('</svg>')
+  if (close < root[0].length) throw new Error('app icons: the tile source has no closing root element')
+  return `${croppedRoot()}<rect width="${String(TILE_EDGE)}" height="${String(TILE_EDGE)}" fill="#1D4ED8"/>${trimmed.slice(root[0].length, close)}</svg>`
 }
 
 /**
  * Rewrite the tile source so the icon canvas is exactly the tile.
  * @param source - complete `icon.svg` document.
- * @returns an SVG document whose 1024-unit square is the tile without its shadow.
+ * @returns an SVG document whose 1024-unit square is the tile with a brand-blue background.
  */
 export function tileDocument(source: string): string {
   return reparent(source)
 }
 
 /**
- * Rewrite the tile source into a maskable icon. The tile keeps its own gradient
- * and extent, so the icon's border is the real tile rather than an extension;
- * only the whale scales into the safe zone a platform mask may crop.
+ * Rewrite the tile source into a maskable icon. The brand background fills the
+ * tile while the mark scales into the safe zone a platform mask may crop.
  * @param source - complete `icon.svg` document.
  * @returns an SVG document whose artwork survives a circular mask whole.
  */
 export function maskableDocument(source: string): string {
   const relocated = reparent(source)
-  return relocated.replace(
-    TILE_ARTWORK_GROUP,
-    `${TILE_ARTWORK_GROUP.slice(0, -1)} transform="${aboutCenter(MASKABLE_ARTWORK_SCALE)}">`,
-  )
+  const background = `<rect width="${String(TILE_EDGE)}" height="${String(TILE_EDGE)}" fill="#1D4ED8"/>`
+  const close = relocated.lastIndexOf('</svg>')
+  return `${relocated.slice(0, close).replace(background, `${background}<g transform="${aboutCenter(MASKABLE_ARTWORK_SCALE)}">`)}</g>${relocated.slice(close)}`
 }
 
 /**
