@@ -23,9 +23,20 @@ describe('LePal bundled skill-creator', () => {
       source: 'bundled',
       path: skillPath,
       resourceBase: { kind: 'directory', path: resourcePath },
+    }, {
+      name: 'skill-reviewer',
+      description: 'Review a LePal skill before importing, enabling, or relying on it. Use when the user asks whether a SKILL.md or skill directory is safe, when a skill comes from an untrusted source, or when a skill asks for credentials, network access, shell commands, filesystem writes, or broad permissions.',
+      invocation: { modelInvocable: true, userInvocable: true },
+      provider: 'lepal-skill-reviewer',
+      source: 'bundled',
+      path: fileURLToPath(new URL('../skills/skill-reviewer/SKILL.md', import.meta.url)),
+      resourceBase: { kind: 'directory', path: fileURLToPath(new URL('../skills/skill-reviewer/', import.meta.url)) },
     }])
 
     const loaded = await ctx.skills.get('skill-creator')
+    const reviewer = await ctx.skills.get('skill-reviewer')
+    expect(reviewer?.content).toContain('# Skill Reviewer')
+    expect(reviewer?.content).toContain('static review')
     expect(loaded?.content).not.toContain('---\nname: skill-creator')
     expect(loaded?.content).toContain('# Skill Creator')
     expect(loaded?.content).toContain('Package and import')

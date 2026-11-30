@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package owns the LePal Skill Explorer host half, the bundled skills it ships, and the browser panel. It registers `skill-creator` through `ctx.skills`, serves grouped metadata and guarded file operations over authenticated routes, and mounts Skills, Create, Edit, and Import tabs in LePal Web and Desktop.
+This package owns the LePal Skill Explorer host half, the bundled skills it ships, and the browser panel. It registers `skill-creator` and `skill-reviewer` through `ctx.skills`, serves grouped metadata and guarded file operations over authenticated routes, and mounts Skills, Create, Edit, and Import tabs in LePal Web and Desktop.
 
 ## Table of Contents
 
@@ -43,7 +43,7 @@ The package has no configuration fields.
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The host half registers a `SkillProvider` at `BUNDLED_SKILL_RANK`. It reads `skills/skill-creator/SKILL.md`, removes the YAML frontmatter, and exposes the body as the `skill-creator` definition. The file and its Apache-2.0 license and NOTICE are shipped under `skills/`. Exact Web routes list, read, create, update, enable, trash, and import skills; every route passes through Connection admission, and writes re-resolve the scanned path. Zip import is the default; the directory picker is packed into the same archive in the browser. The browser half registers the sidebar row, keyed center page, and the four tabs.
+The host half registers a `SkillProvider` at `BUNDLED_SKILL_RANK`. It reads the bundled `skill-creator` and `skill-reviewer` instructions, removes the YAML frontmatter, and exposes both definitions. The file and its Apache-2.0 license and NOTICE are shipped under `skills/`. Exact Web routes list, read, create, update, enable, trash, and import skills; every route passes through Connection admission, and writes re-resolve the scanned path. Zip import is the default; the directory picker is packed into the same archive in the browser. The browser half registers the sidebar row, keyed center page, and the four tabs.
 
 </details>
 
@@ -61,11 +61,11 @@ The host half registers a `SkillProvider` at `BUNDLED_SKILL_RANK`. It reads `ski
 <a id="model-experience"></a>
 ## Model Experience
 
-Indirectly, through `dsh-tool-skill`, which renders this package's bundled `skill-creator` catalog entry and selected instruction body to the model.
+Indirectly, through `dsh-tool-skill`, which renders this package's bundled `skill-creator` and `skill-reviewer` catalog entries and selected instruction bodies to the model.
 
 #### KV Cache effect
 
-The `skill-creator` name and description enter the skill catalog whenever the package is mounted. Loading its body changes the request prefix at the tool-skill insertion point. Editing the skill body does not change the catalog entry until its description changes.
+Both bundled names and descriptions enter the skill catalog whenever the package is mounted. Loading either body changes the request prefix at the tool-skill insertion point. Editing a body does not change its catalog entry until its description changes.
 
 ## Known Limitations and Deferred Work
 
@@ -77,7 +77,7 @@ The C2 package is intentionally read-only; these are staged constraints, not hid
 - **Provider-owned skills are read-only** — bundled and provider-file entries do not offer edit, delete, or enable controls.
 - **Registry plus local roots** — the list merges the Host registry with project and user skill roots; custom provider roots use the registry path only.
 - **Import is create-only** — existing names are skipped; the UI reports the reason and never overwrites.
-- **Only one bundled skill** — `skill-reviewer` is added after the creator content is reviewed.
+- **Two bundled skills** — `skill-creator` writes skills; `skill-reviewer` performs a static pre-import safety review.
 - **Python helpers are optional** — `package_skill.py` and `aggregate_benchmark.py` use only the Python standard library; the skill still works without Python.
 - **Apache-2.0 asset** — `skills/skill-creator` remains under its upstream license; the package itself is MIT.
 

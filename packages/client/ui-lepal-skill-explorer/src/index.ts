@@ -19,7 +19,7 @@ import {
   type SkillProvider,
 } from '@deepseek-ai/dsh-skill'
 
-const PROVIDER_NAME = 'lepal-skill-creator'
+const CREATOR_PROVIDER = 'lepal-skill-creator'
 const LIST_PATH = '/api/lepal-skill-explorer/list'
 const READ_PATH = '/api/lepal-skill-explorer/read'
 const CREATE_PATH = '/api/lepal-skill-explorer/create'
@@ -38,7 +38,7 @@ const CANDIDATE: SkillCandidate = {
   name: 'skill-creator',
   description: ROUTING,
   invocation: INVOCATION,
-  provider: PROVIDER_NAME,
+  provider: CREATOR_PROVIDER,
   source: 'bundled',
   rank: BUNDLED_SKILL_RANK,
   resourceBase: RESOURCE_BASE,
@@ -53,8 +53,27 @@ function stripFrontmatter(source: string): string {
   return source.slice(match[0].length)
 }
 
-const provider: SkillProvider = {
-  name: PROVIDER_NAME,
+const REVIEWER_PROVIDER = 'lepal-skill-reviewer'
+const REVIEWER_BODY_URL = new URL('../skills/skill-reviewer/SKILL.md', import.meta.url)
+const REVIEWER_RESOURCE_BASE = {
+  kind: 'directory',
+  path: fileURLToPath(new URL('../skills/skill-reviewer/', import.meta.url)),
+} as const
+const REVIEWER_ROUTING = 'Review a LePal skill before importing, enabling, or relying on it. Use when the user asks whether a SKILL.md or skill directory is safe, when a skill comes from an untrusted source, or when a skill asks for credentials, network access, shell commands, filesystem writes, or broad permissions.'
+const REVIEWER_CANDIDATE: SkillCandidate = {
+  name: 'skill-reviewer',
+  description: REVIEWER_ROUTING,
+  invocation: INVOCATION,
+  provider: REVIEWER_PROVIDER,
+  source: 'bundled',
+  rank: BUNDLED_SKILL_RANK,
+  resourceBase: REVIEWER_RESOURCE_BASE,
+  path: fileURLToPath(REVIEWER_BODY_URL),
+  locator: REVIEWER_BODY_URL,
+}
+
+const creatorProvider: SkillProvider = {
+  name: CREATOR_PROVIDER,
   list: () => Promise.resolve([CANDIDATE]),
   async get(_candidate): Promise<SkillDefinition> {
     return {
@@ -66,6 +85,23 @@ const provider: SkillProvider = {
       resourceBase: RESOURCE_BASE,
       path: fileURLToPath(SKILL_BODY_URL),
       content: stripFrontmatter(await readFile(SKILL_BODY_URL, 'utf8')),
+    }
+  },
+}
+
+const reviewerProvider: SkillProvider = {
+  name: REVIEWER_PROVIDER,
+  list: () => Promise.resolve([REVIEWER_CANDIDATE]),
+  async get(_candidate): Promise<SkillDefinition> {
+    return {
+      name: REVIEWER_CANDIDATE.name,
+      description: REVIEWER_CANDIDATE.description,
+      invocation: REVIEWER_CANDIDATE.invocation,
+      provider: REVIEWER_CANDIDATE.provider,
+      source: REVIEWER_CANDIDATE.source,
+      resourceBase: REVIEWER_RESOURCE_BASE,
+      path: fileURLToPath(REVIEWER_BODY_URL),
+      content: stripFrontmatter(await readFile(REVIEWER_BODY_URL, 'utf8')),
     }
   },
 }
@@ -257,7 +293,8 @@ function routes(ctx: Context): WebRoute[] {
 
 /** Register the bundled skill and the Skill Explorer routes. */
 export function apply(ctx: Context): void {
-  ctx.skills.registerProvider(() => provider)
+  ctx.skills.registerProvider(() => creatorProvider)
+  ctx.skills.registerProvider(() => reviewerProvider)
   ctx.inject(['webServer', 'connection'], (scope) => {
     for (const route of routes(scope)) scope.effect(() => scope.webServer.register(route), `lepal-skill-explorer: ${route.path}`)
   })
