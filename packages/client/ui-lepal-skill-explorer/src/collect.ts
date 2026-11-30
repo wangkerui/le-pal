@@ -29,7 +29,7 @@ export interface ExplorerGroup {
 
 /** Registry surface needed by collection. */
 export interface RegistryReader {
-  snapshot(options: { cwd: string }): Promise<{ skills: readonly SkillSummary[]; complete: boolean }>
+  snapshot(options: { cwd?: string }): Promise<{ skills: readonly SkillSummary[]; complete: boolean }>
 }
 
 const RANKS: Record<string, number> = {
@@ -52,13 +52,19 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function rootsFor(cwd: string): Root[] {
-  return [
-    { key: 'project-dsh', path: join(cwd, '.dsh/skills'), rank: 100 },
-    { key: 'project-agents', path: join(cwd, '.agents/skills'), rank: 200 },
+function rootsFor(cwd?: string): Root[] {
+  const roots: Root[] = []
+  if (cwd !== undefined) {
+    roots.push(
+      { key: 'project-dsh', path: join(cwd, '.dsh/skills'), rank: 100 },
+      { key: 'project-agents', path: join(cwd, '.agents/skills'), rank: 200 },
+    )
+  }
+  roots.push(
     { key: 'user-dsh', path: join(homedir(), '.lepal/skills'), rank: 400 },
     { key: 'user-agents', path: join(homedir(), '.agents/skills'), rank: 500 },
-  ]
+  )
+  return roots
 }
 
 function frontmatter(source: string): { name: string; description: string; whenToUse?: string } | undefined {
@@ -104,8 +110,8 @@ async function scanRoot(root: Root): Promise<ExplorerSkill[]> {
 }
 
 /** Collect registry and filesystem skills, resolving duplicate names by source rank. */
-export async function collectSkills(skills: RegistryReader, cwd: string): Promise<{ groups: ExplorerGroup[]; complete: boolean }> {
-  const snapshot = await skills.snapshot({ cwd })
+export async function collectSkills(skills: RegistryReader, cwd?: string): Promise<{ groups: ExplorerGroup[]; complete: boolean }> {
+  const snapshot = await skills.snapshot(cwd === undefined ? {} : { cwd })
   const selected = new Map<string, ExplorerSkill>()
   for (const skill of snapshot.skills) {
     const rank = RANKS[skill.source] ?? 900
@@ -145,7 +151,7 @@ export async function collectSkills(skills: RegistryReader, cwd: string): Promis
 }
 
 /** Find one collected skill by name. */
-export async function readExplorerSkill(skills: RegistryReader, cwd: string, name: string): Promise<ExplorerSkill | undefined> {
+export async function readExplorerSkill(skills: RegistryReader, cwd: string | undefined, name: string): Promise<ExplorerSkill | undefined> {
   const { groups } = await collectSkills(skills, cwd)
   return groups.flatMap(group => group.skills).find(skill => skill.name === name)
 }

@@ -126,6 +126,12 @@ function admitted(connection: HostConnectionHandle, req: IncomingMessage, res: S
 }
 
 
+/** Current Workspace path; the profile directory is never a skill root. */
+function workspacePath(ctx: Context): string | undefined {
+  const registry = ctx.get?.('workspaceRegistry') as { list(): readonly { path: string }[] } | undefined
+  return registry?.list()[0]?.path
+}
+
 /** Read one bounded JSON request body. */
 async function jsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Uint8Array[] = []
@@ -156,8 +162,8 @@ function requiredField(body: Record<string, unknown>, name: string): string {
 }
 
 /** Verify that the client path is exactly the path a fresh scan resolved. */
-async function trustedSkill(ctx: Context, name: string, path: string): Promise<void> {
-  const skill = await readExplorerSkill(ctx.skills, process.cwd(), name)
+async function trustedSkill(ctx: Context, name: string, path: string, cwd?: string): Promise<void> {
+  const skill = await readExplorerSkill(ctx.skills, cwd, name)
   if (skill === undefined || skill.path === undefined || skill.path !== path) {
     throw new SkillFileError('skill path is no longer current')
   }
@@ -172,8 +178,9 @@ function routes(ctx: Context): WebRoute[] {
       handler: async (req, res) => {
         if (!admitted(ctx.connection, req, res)) return
         if (req.method !== 'GET') { res.writeHead(405).end(); return }
-        const collected = await collectSkills(ctx.skills, process.cwd())
-        json(res, 200, { cwd: process.cwd(), complete: collected.complete, groups: collected.groups })
+        const cwd = workspacePath(ctx)
+        const collected = await collectSkills(ctx.skills, cwd)
+        json(res, 200, { cwd: cwd ?? '', complete: collected.complete, groups: collected.groups })
       },
     },
     {
@@ -185,7 +192,7 @@ function routes(ctx: Context): WebRoute[] {
         const url = new URL(req.url ?? '/', 'http://127.0.0.1')
         const name = url.searchParams.get('name')
         if (name === null) { json(res, 400, { error: 'name is required' }); return }
-        const skill = await readExplorerSkill(ctx.skills, process.cwd(), name)
+        const skill = await readExplorerSkill(ctx.skills, workspacePath(ctx), name)
         if (skill === undefined) { json(res, 404, { error: 'skill not found' }); return }
         if (skill.path === undefined) { json(res, 404, { error: 'skill has no local file' }); return }
         json(res, 200, {
@@ -207,9 +214,12 @@ function routes(ctx: Context): WebRoute[] {
         if (req.method !== 'POST') { res.writeHead(405).end(); return }
         try {
           const body = await jsonBody(req)
+          const root = (stringField(body, 'root') ?? 'user') as 'user' | 'project'
+          const cwd = workspacePath(ctx)
+          if (root === 'project' && cwd === undefined) throw new SkillFileError('no workspace is available for a project skill')
           const path = await createSkill({
-            root: (stringField(body, 'root') ?? 'user') as 'user' | 'project',
-            cwd: process.cwd(),
+            root,
+            cwd: cwd ?? process.cwd(),
             name: requiredField(body, 'name'),
             description: requiredField(body, 'description'),
             whenToUse: stringField(body, 'whenToUse', true),
@@ -228,9 +238,10 @@ function routes(ctx: Context): WebRoute[] {
           const body = await jsonBody(req)
           const name = requiredField(body, 'name')
           const path = requiredField(body, 'path')
-          await trustedSkill(ctx, name, path)
+          const cwd = workspacePath(ctx)
+          await trustedSkill(ctx, name, path, cwd)
           await updateSkill({
-            cwd: process.cwd(), name, path,
+            cwd: cwd ?? process.cwd(), name, path,
             description: requiredField(body, 'description'),
             whenToUse: stringField(body, 'whenToUse', true),
             body: requiredField(body, 'content'),
@@ -248,8 +259,9 @@ function routes(ctx: Context): WebRoute[] {
           const body = await jsonBody(req)
           const name = requiredField(body, 'name')
           const path = requiredField(body, 'path')
-          await trustedSkill(ctx, name, path)
-          const moved = await trashSkill({ cwd: process.cwd(), path })
+          const cwd = workspacePath(ctx)
+          await trustedSkill(ctx, name, path, cwd)
+          const moved = await trashSkill({ cwd: cwd ?? process.cwd(), path })
           json(res, 200, { ok: true, moved })
         } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'delete failed' }) }
       },
@@ -264,8 +276,9 @@ function routes(ctx: Context): WebRoute[] {
           const name = requiredField(body, 'name')
           const path = requiredField(body, 'path')
           if (typeof body.enabled !== 'boolean') throw new SkillFileError('enabled is required')
-          await trustedSkill(ctx, name, path)
-          await setSkillEnabled({ cwd: process.cwd(), path, enabled: body.enabled })
+          const cwd = workspacePath(ctx)
+          await trustedSkill(ctx, name, path, cwd)
+          await setSkillEnabled({ cwd: cwd ?? process.cwd(), path, enabled: body.enabled })
           json(res, 200, { ok: true, enabled: body.enabled })
         } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'update failed' }) }
       },
@@ -277,9 +290,12 @@ function routes(ctx: Context): WebRoute[] {
         if (req.method !== 'POST') { res.writeHead(405).end(); return }
         try {
           const body = await jsonBody(req)
+          const root = (stringField(body, 'root') ?? 'user') as 'user' | 'project'
+          const cwd = workspacePath(ctx)
+          if (root === 'project' && cwd === undefined) throw new SkillFileError('no workspace is available for a project skill')
           const result = await importSkills({
-            root: (stringField(body, 'root') ?? 'user') as 'user' | 'project',
-            cwd: process.cwd(),
+            root,
+            cwd: cwd ?? process.cwd(),
             archive: stringField(body, 'archive', true),
             files: typeof body.files === 'object' && body.files !== null && !Array.isArray(body.files)
               ? body.files as Record<string, string> : undefined,
