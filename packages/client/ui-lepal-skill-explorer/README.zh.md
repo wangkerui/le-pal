@@ -72,7 +72,7 @@ Host 半边在 `BUNDLED_SKILL_RANK` 注册 `SkillProvider`。它读取内置的 
 <a id="known-limitations-and-deferred-work"></a>
 
 
-C2 包有意保持只读；这些是分阶段约束，不是隐藏行为。
+本包有意只允许写入扫描到的用户和项目 skill；这些是当前约束，不是隐藏行为。
 
 - **Provider 提供的 skill 只读** — bundled 和 provider-file 条目不提供编辑、删除或启用控件。
 - **Registry 加本地根** — 列表合并 Host registry 与项目、用户 skill 根；自定义 provider 根只使用 registry 路径。

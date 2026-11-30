@@ -72,7 +72,7 @@ Both bundled names and descriptions enter the skill catalog whenever the package
 <a id="known-limitations-and-deferred-work"></a>
 
 
-The C2 package is intentionally read-only; these are staged constraints, not hidden behavior.
+The package deliberately limits writes to scanned user and project skills; these are current constraints, not hidden behavior.
 
 - **Provider-owned skills are read-only** — bundled and provider-file entries do not offer edit, delete, or enable controls.
 - **Registry plus local roots** — the list merges the Host registry with project and user skill roots; custom provider roots use the registry path only.
