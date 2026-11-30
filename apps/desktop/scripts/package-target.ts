@@ -298,9 +298,15 @@ function runPnpm(
   if (pnpmEntry === undefined || pnpmEntry === '') {
     throw new Error('desktop package: invoke this script through a pnpm package command')
   }
-  if (run !== undefined) return run.run(args.join(' '), process.execPath, [pnpmEntry, ...args], { cwd, env })
+  // npm_execpath is a JavaScript entry in the classic pnpm launcher and a
+  // native executable in the standalone pnpm distribution. Only the former
+  // belongs in Node's argv.
+  const pnpmIsScript = /\.[cm]?js$/iu.test(pnpmEntry)
+  const executable = pnpmIsScript ? process.execPath : pnpmEntry
+  const commandArgs = pnpmIsScript ? [pnpmEntry, ...args] : [...args]
+  if (run !== undefined) return run.run(args.join(' '), executable, commandArgs, { cwd, env })
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(process.execPath, [pnpmEntry, ...args], {
+    const child = spawn(executable, commandArgs, {
       cwd,
       env,
       stdio: 'inherit',
