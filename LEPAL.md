@@ -27,7 +27,7 @@ lepal --profile headless "summarize this repository"
 lepal plugin --profile web list
 ```
 
-The default data directory is `~/.lepal`. LePal does not inspect, copy, migrate, or delete `~/.dsh`. Set `DSH_HOME` only when an explicit shared or alternate home is required.
+The default data directory is `~/.lepal`. LePal does not inspect, copy, migrate, or delete `~/.dsh`. Set `DSH_HOME` only when an explicit shared or alternate home is required. The first-use workspace directory is under `<Documents>/lepal`; the inherited workspace-controller README still describes the upstream path and is intentionally unchanged.
 
 ## P0 product behavior
 
@@ -62,6 +62,7 @@ Run the Windows command on Windows. If the packaging host cannot reach GitHub bu
 
 - [LEPAL_P0_PLAN.md](LEPAL_P0_PLAN.md) — accepted decisions, implementation boundary, commands, and acceptance.
 - [LEPAL_P1_PLAN.md](LEPAL_P1_PLAN.md) — proposed product scope, merge costs, and decisions required before implementation.
+- [LEPAL_P0_DEFECTS.md](LEPAL_P0_DEFECTS.md) — P0 defects found during acceptance and their handling decisions.
 - [LePal command guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-cli-command/guide.md) — migrating scripts from `dsh` to `lepal`.
 - [LePal home guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-home-directory/guide.md) — moving data to `~/.lepal` manually.
 - [LePal Desktop identity guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-desktop-identity/guide.md) — coexistence with official DeepSeek Harness.

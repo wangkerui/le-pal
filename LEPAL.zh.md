@@ -27,7 +27,7 @@ lepal --profile headless "summarize this repository"
 lepal plugin --profile web list
 ```
 
-默认数据目录为 `~/.lepal`。LePal 不检查、复制、迁移或删除 `~/.dsh`。仅在明确需要共享或其他数据目录时设置 `DSH_HOME`。
+默认数据目录为 `~/.lepal`。LePal 不检查、复制、迁移或删除 `~/.dsh`。仅在明确需要共享或其他数据目录时设置 `DSH_HOME`。首次使用工作区位于 `<Documents>/lepal`；继承的 workspace-controller README 仍描述上游路径，这是刻意保持不变的。
 
 ## P0 产品行为
 
@@ -62,6 +62,7 @@ Windows 命令在 Windows 环境执行。如果打包主机无法访问 GitHub�
 
 - [LEPAL_P0_PLAN.md](LEPAL_P0_PLAN.md) — 已确认决策、实施边界、命令与验收。
 - [LEPAL_P1_PLAN.md](LEPAL_P1_PLAN.md) — 待确认的 P1 范围、合并成本与实施前置决策。
+- [LEPAL_P0_DEFECTS.md](LEPAL_P0_DEFECTS.md) — 验收中发现的 P0 缺陷及处理结论。
 - [LePal 命令指南](docs/upgrade-guide/v0.2.2-rc.5/lepal-cli-command/guide.zh.md) — 将脚本从 `dsh` 迁移到 `lepal`。
 - [LePal home 指南](docs/upgrade-guide/v0.2.2-rc.5/lepal-home-directory/guide.zh.md) — 手工把数据迁移到 `~/.lepal`。
 - [LePal Desktop 身份指南](docs/upgrade-guide/v0.2.2-rc.5/lepal-desktop-identity/guide.zh.md) — 与官方 DeepSeek Harness 共存。
