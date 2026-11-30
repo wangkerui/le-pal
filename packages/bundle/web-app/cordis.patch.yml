@@ -378,6 +378,10 @@
     - id: ui-lepal-brand
       name: '@deepseek-ai/dsh-client-ui-lepal-brand'
 
+    # Host half registers the bundled LePal skill-creator; the browser panel is added in P1-C2.
+    - id: ui-lepal-skill-explorer
+      name: '@deepseek-ai/dsh-client-ui-lepal-skill-explorer'
+
     - id: ui-attachment
       name: '@deepseek-ai/dsh-client-ui-attachment'
 

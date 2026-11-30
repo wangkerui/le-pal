@@ -1,0 +1,85 @@
+---
+description: "Provide the LePal Skill Explorer package and its bundled skill-creator."
+kind: "package-reference"
+---
+
+# @deepseek-ai/dsh-client-ui-lepal-skill-explorer
+
+English | [中文](README.zh.md)
+
+## Summary
+
+This package owns the LePal Skill Explorer host half and the bundled skills it ships. The current P1-C1 batch registers the `skill-creator` skill through `ctx.skills`; the browser panel is added in the next batch. The package is mounted in the LePal Web and Desktop compositions so the bundled skill is available before the panel exists.
+
+## Table of Contents
+
+- [Use this package](#use-this-package)
+- [Understand the implementation](#understand-the-implementation)
+- [Further Exploration](#further-exploration)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
+
+-----
+
+<a id="use-this-package"></a>
+## Use this package
+
+The shipped LePal compositions mount this package. It requires no configuration.
+
+### When to choose it
+
+Choose it when a LePal build should expose the bundled `skill-creator` skill and, in the next batch, the native Skill Explorer panel. The package is additive: it does not replace the upstream skill registry or filesystem provider.
+
+### Minimal configuration
+
+The package has no configuration fields.
+
+-----
+
+<a id="understand-the-implementation"></a>
+## Understand the implementation
+
+<details>
+<summary>Implementation internals — click to expand</summary>
+
+The host half registers a `SkillProvider` at `BUNDLED_SKILL_RANK`. It reads `skills/skill-creator/SKILL.md`, removes the YAML frontmatter, and exposes the body as the `skill-creator` definition. The file and its Apache-2.0 license and NOTICE are shipped under `skills/`. The browser half is an empty shell in C1; C2 adds the sidebar panel and local skill operations.
+
+</details>
+
+-----
+
+<a id="further-exploration"></a>
+## Further Exploration
+
+- [Skills subsystem](../../../docs/subsystems/skills.md) — provider registry and skill loading.
+- [skill-filesystem](../../skill/skill-filesystem/README.md) — the filesystem provider this package complements.
+- [Skill Explorer plan](../../../LEPAL_P1_PLAN.md) — P1 UI, import, and file-operation scope.
+
+-----
+
+<a id="model-experience"></a>
+## Model Experience
+
+Indirectly, through `dsh-tool-skill`, which renders this package's bundled `skill-creator` catalog entry and selected instruction body to the model.
+
+#### KV Cache effect
+
+The `skill-creator` name and description enter the skill catalog whenever the package is mounted. Loading its body changes the request prefix at the tool-skill insertion point. Editing the skill body does not change the catalog entry until its description changes.
+
+## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
+
+
+The C1 package is intentionally incomplete; these are staged constraints, not hidden behavior.
+
+- **No panel yet** — the Skill Explorer sidebar and tabs arrive in P1-C2.
+- **No local skill operations yet** — create, edit, import, and trash routes arrive with the panel.
+- **Only one bundled skill** — `skill-reviewer` is added after the creator content is reviewed.
+- **Apache-2.0 asset** — `skills/skill-creator` remains under its upstream license; the package itself is MIT.
+
+<a id="dev-note"></a>
+### Dev Note
+
+The bundled skill is an adaptation, not a vendored copy. See `skills/skill-creator/NOTICE` for the source and modifications.

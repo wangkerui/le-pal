@@ -1,0 +1,85 @@
+---
+description: "提供 LePal Skill Explorer 包及其内置的 skill-creator。"
+kind: "package-reference"
+---
+
+# @deepseek-ai/dsh-client-ui-lepal-skill-explorer
+
+[English](README.md) | 中文
+
+## 概述
+
+本包负责 LePal Skill Explorer 的 Host 半边及其随包提供的 skills。当前 P1-C1 批次通过 `ctx.skills` 注册 `skill-creator`；浏览器面板在下一批加入。包会挂载到 LePal Web 和 Desktop 组合中，使内置 skill 在面板出现前即可使用。
+
+## 目录
+
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [延伸阅读](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与延后工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
+
+-----
+
+<a id="use-this-package"></a>
+## 使用本包
+
+LePal 的正式组合会挂载本包，无需配置。
+
+### 选择本包的场景
+
+当 LePal 构建需要提供内置 `skill-creator`，并在下一批提供原生 Skill Explorer 面板时使用本包。本包是增量组件，不替代上游 skill registry 或 filesystem provider。
+
+### 最小配置
+
+本包没有配置字段。
+
+-----
+
+<a id="understand-the-implementation"></a>
+## 理解实现
+
+<details>
+<summary>实现内部细节 — 点击展开</summary>
+
+Host 半边在 `BUNDLED_SKILL_RANK` 注册 `SkillProvider`。它读取 `skills/skill-creator/SKILL.md`，移除 YAML frontmatter，并把正文暴露为 `skill-creator` 定义。文件及其 Apache-2.0 许可证和 NOTICE 随 `skills/` 发布。C1 的浏览器半边为空壳；C2 加入侧栏面板和本地 skill 操作。
+
+</details>
+
+-----
+
+<a id="further-exploration"></a>
+## 延伸阅读
+
+- [Skills 子系统](../../../docs/subsystems/skills.zh.md) — provider registry 与 skill 加载。
+- [skill-filesystem](../../skill/skill-filesystem/README.zh.md) — 本包补充的文件系统 provider。
+- [Skill Explorer 计划](../../../LEPAL_P1_PLAN.md) — P1 的 UI、导入和文件操作范围。
+
+-----
+
+<a id="model-experience"></a>
+## 模型体验
+
+间接通过 `dsh-tool-skill`，把本包内置 `skill-creator` 的目录条目和选中的指令正文交给模型。
+
+#### KV Cache effect
+
+挂载本包时，`skill-creator` 的名称和描述进入 skill 目录。加载正文会在 tool-skill 插入点改变请求前缀。只修改正文不会改变目录条目；修改描述才会。
+
+## 已知限制与延后工作
+
+<a id="known-limitations-and-deferred-work"></a>
+
+
+C1 包有意保持不完整；这些是分阶段约束，不是隐藏行为。
+
+- **尚无面板** — Skill Explorer 侧栏和页面签在 P1-C2 加入。
+- **尚无本地 skill 操作** — 创建、编辑、导入和移入 `.trash` 随面板加入。
+- **只有一个内置 skill** — `skill-reviewer` 在 creator 内容评审后加入。
+- **Apache-2.0 资产** — `skills/skill-creator` 保留其上游许可证；包本身为 MIT。
+
+<a id="dev-note"></a>
+### 开发备注
+
+内置 skill 是适配版本，不是原样 vendored copy。来源和修改见 `skills/skill-creator/NOTICE`。

@@ -3049,6 +3049,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-lepal-brand':
         specifier: workspace:*
         version: link:../../client/ui-lepal-brand
+      '@deepseek-ai/dsh-client-ui-lepal-skill-explorer':
+        specifier: workspace:*
+        version: link:../../client/ui-lepal-skill-explorer
       '@deepseek-ai/dsh-client-ui-message-feedback':
         specifier: workspace:*
         version: link:../../client/ui-message-feedback
@@ -4929,6 +4932,16 @@ importers:
       react-dom:
         specifier: ^18.2.0
         version: 18.3.1(react@18.3.1)
+
+  packages/client/ui-lepal-skill-explorer:
+    dependencies:
+      '@deepseek-ai/dsh-skill':
+        specifier: workspace:*
+        version: link:../../skill/skill
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
 
   packages/client/ui-message-feedback:
     devDependencies:

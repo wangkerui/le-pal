@@ -10,6 +10,10 @@ P1 只做三项：
 
 模型网关、首启模型发现、签名安装、发布 CI 和自动更新不在本阶段范围。
 
+## 当前实施状态
+
+P1-C1 已加入 `packages/client/ui-lepal-skill-explorer` 的包骨架、Host `SkillProvider`、Apache-2.0 归属文件和适配后的 `skill-creator`。浏览器面板、本地 skill 操作和 `skill-reviewer` 仍在后续批次。
+
 ## 上游合并原则
 
 - 新增包、新增 locale、新增 assets 和新文档承载功能。
@@ -116,20 +120,23 @@ packages/client/ui-lepal-skill-explorer/
 
 - 参考包 `@linxin666/dsh-client-ui-skill-explorer` 只提供管理 UI，不包含 `skill-creator` 或 `skill-reviewer`。
 - 本仓库的 `.agents/skills/` 是开发者工作流 skill，不是 LePal 产品内置 skill，不能原样打包。
-- 不复制外部 Anthropic 或第三方 `skill-creator` 的文本，避免许可证和版本漂移。
+- `skill-creator` 以 Anthropic 的 [skills/skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) 为依据，按 Apache-2.0 适配；保留其 LICENSE 和署名，写明 LePal 修改，不照搬 Claude Code/Claude.ai/Cowork 专属流程。
 
-因此内容按以下方式独立编写：
+因此 `skill-reviewer` 独立编写；`skill-creator` 采用上游 Apache-2.0 内容并适配 LePal：
 
-1. **格式依据**：`docs/subsystems/skills.md`、`packages/skill/skill-filesystem/README.md` 和 `packages/skill/skill/{README,src}` 定义的 frontmatter、名称、描述、资源和加载规则。
-2. **结构参考**：只参考本仓库现有 `.agents/skills/*/SKILL.md` 的组织方式，不引用其中的 DSH 仓库专用路径和命令。
-3. **安全依据**：`skill-reviewer` 的检查项由 LePal 自己维护，覆盖提示注入、隐藏指令、凭据读取、网络外发、破坏性命令、过宽触发词、符号链接和路径穿越；不宣称是完整安全审计。
-4. **可验证性**：两个 skill 都必须能被官方 parser 加载；`skill-creator` 的产出通过格式测试，`skill-reviewer` 对固定恶意/正常样本给出稳定 verdict。
+1. **来源与许可证**：复制 Anthropic `skills/skill-creator` 的 `SKILL.md`、必要 references 和 LICENSE 到新增包的 `skills/skill-creator/`；在包 README 和 `NOTICE` 中注明来源、Apache-2.0 和 LePal 修改。
+2. **格式依据**：保留 `docs/subsystems/skills.md`、`packages/skill/skill-filesystem/README.md` 和 `packages/skill/skill/{README,src}` 定义的 frontmatter、名称、描述、资源和加载规则。
+3. **LePal 适配**：删除或改写 Claude Code/Claude.ai/Cowork 专属章节、`claude -p` 命令、Anthropic 内部 eval 路径和 subagent 强制假设；保留“捕获意图 → 起草 → 测试 → 评审 → 迭代 → 描述优化 → 打包”的核心流程。
+4. **不搬运的部分**：Anthropic 的 `eval-viewer/`、Python `scripts/` 和参考包中的私有工作流首版不直接移植；如果以后需要，按单独新增资产并重新审查依赖。
+5. **安全依据**：`skill-reviewer` 的检查项由 LePal 自己维护，覆盖提示注入、隐藏指令、凭据读取、网络外发、破坏性命令、过宽触发词、符号链接和路径穿越；不宣称是完整安全审计。
+6. **可验证性**：两个 skill 都必须能被官方 parser 加载；`skill-creator` 的产出通过格式测试，`skill-reviewer` 对固定恶意/正常样本给出稳定 verdict。
 
-`skill-creator` 的正文结构：
+`skill-creator` 的正文结构（基于上游适配）：
 
-- 先确认用途、触发场景和不适用范围。
+- 先确认用途、触发场景和不适用范围；沿用上游“先捕获意图、再起草和迭代”的主线。
 - 生成标准 `SKILL.md` frontmatter，保持 name 为 kebab-case、description 包含“何时使用”。
 - 给出正文骨架、渐进披露、示例和资源目录规则。
+- 保留上游的测试用例、人工评审、迭代改进和描述优化章节，改成 LePal 可执行的工具和路径。
 - 最后执行自检清单：名称、描述、触发词、文件路径、资源引用、无密钥/无网络副作用。
 
 `skill-reviewer` 的正文结构：
@@ -203,6 +210,7 @@ packages/client/ui-lepal-skill-explorer/
 
 ## 待确认
 
-1. `skill-creator` 和 `skill-reviewer` 的正文按上述结构编写，是否还需要指定必须覆盖的行业或内部规范。
-2. Feedback 是否需要测试环境覆盖地址；默认生产地址已确定为 CMB 收集页。
-3. zip 导入的单包大小上限和允许的文件类型是否需要额外限制。
+1. `skill-creator` 首版是否只移植核心 SKILL.md 和必要 references，而不带 Anthropic 的 eval-viewer/Python 脚本。
+2. `skill-creator` 和 `skill-reviewer` 的正文按上述结构编写，是否还需要指定必须覆盖的行业或内部规范。
+3. Feedback 是否需要测试环境覆盖地址；默认生产地址已确定为 CMB 收集页。
+4. zip 导入的单包大小上限和允许的文件类型是否需要额外限制。
