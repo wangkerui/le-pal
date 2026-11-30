@@ -1,23 +1,42 @@
-name: Package lepal Desktop · Windows · x64
+name: Package LePal Desktop · Windows · x64
+
+# Internal, unsigned LePal Windows desktop builds on GitHub-hosted runners.
+#
+# The default mode packages with updates disabled, which is the P0 product
+# behavior. Set auto_update=true to embed the shared updater's mandatory-update
+# policy against an explicit LePal-owned test origin; an unsigned build never
+# produces a usable update feed. The fixed production deployment and upstream
+# DeepSeek origins are rejected by the packaging preflight.
+#
+# This workflow is not a release path: it does not sign installers and it
+# creates no release tag, update feed, or retained package inventory.
+#
+# Dispatch exists only while this file is on the default branch. Point
+# source_ref at the branch that carries the LePal changes until they land there.
 
 on:
   workflow_dispatch:
     inputs:
       source_ref:
-        description: '构建源码：当前仓库中的分支或 tag'
+        description: '构建源码：仓库中的分支或 tag；LePal 改动未合入 le-pal-rc 前填写对应分支，例如 lepal/p0-independent-brand'
         type: string
         default: le-pal-rc
-        required: true
+        required: false
       lepal_version:
-        description: 'lepal 版本号：保留原 fork 版本，并追加此版本，例如 0.1.0'
+        description: 'LePal 版本号：保留 fork 版本，并追加此版本，例如 0.1.0'
         type: string
-        default: 0.1.0
+        default: '0.1.0'
         required: true
       compression_level:
         description: '安装器压缩等级：3 打包较快，7 压缩更强'
         type: choice
         options: ['3', '7']
         default: '3'
+        required: true
+      auto_update:
+        description: '写入 LePal 自有 test 更新源和强制更新策略；关闭时写入 DSH_DESKTOP_UPDATES_DISABLED=1'
+        type: boolean
+        default: false
         required: true
 
 permissions:
@@ -31,13 +50,19 @@ jobs:
   package:
     runs-on: windows-latest
     environment: LEPAL
-    timeout-minutes: 120
+    # A hosted 4-vCPU runner builds the whole repository, packs the runtime,
+    # runs electron-builder, and smokes the packaged runtime; the packaging
+    # machine budget is too tight for that.
+    timeout-minutes: 240
     defaults:
       run:
         shell: pwsh
     env:
       LEPAL_VERSION: ${{ inputs.lepal_version }}
       PACKAGE_WINDOWS_COMPRESSION_LEVEL: ${{ inputs.compression_level }}
+      # A cold packaging cache downloads Electron, Node, and wheels; the default
+      # per-download budget aborts the run on a slow egress path.
+      DSH_RESOURCE_DOWNLOAD_TIMEOUT_MS: '900000'
       # Internal compatibility names consumed by the existing packaging scripts.
       DSH_TELEMETRY_DISABLED: '1'
     steps:
@@ -45,7 +70,7 @@ jobs:
         with:
           persist-credentials: false
           clean: true
-          ref: ${{ inputs.source_ref }}
+          ref: ${{ inputs.source_ref || github.sha }}
       - uses: pnpm/action-setup@v5.0.0
         with:
           dest: ${{ runner.temp }}/setup-pnpm-lepal-${{ github.run_id }}-${{ github.run_attempt }}
@@ -56,11 +81,12 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           exit $LASTEXITCODE
-      - name: Configure lepal test package
+      - name: Configure LePal package settings
         env:
           LEPAL_APP_ID: ${{ vars.LEPAL_APP_ID }}
           LEPAL_UPDATE_ORIGIN: ${{ vars.LEPAL_UPDATE_ORIGIN }}
           LEPAL_AUTH_ORIGIN: ${{ vars.LEPAL_AUTH_ORIGIN }}
+          LEPAL_AUTO_UPDATE: ${{ inputs.auto_update }}
         run: |
           @'
           import { writeFileSync } from 'node:fs'
@@ -86,17 +112,27 @@ jobs:
           }
 
           const appId = required('LEPAL_APP_ID')
-          const updateOrigin = httpsOrigin('LEPAL_UPDATE_ORIGIN')
-          const authOrigin = httpsOrigin('LEPAL_AUTH_ORIGIN')
-          const policy = JSON.stringify({ allowedAuthOrigins: [authOrigin] })
-          const settings = [
-            `DSH_DESKTOP_APP_ID=${appId}`,
-            'DSH_DESKTOP_AUTO_UPDATE_ENV=test',
-            `DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN=${updateOrigin}`,
-            `DSH_DESKTOP_MANDATORY_UPDATE_CONFIG='${policy}'`,
-            '',
-          ]
-          writeFileSync('apps/desktop/.env.windows', settings.join('\n'), 'utf8')
+          if (appId.toLowerCase().startsWith('com.deepseek.')) {
+            throw new Error('LEPAL_APP_ID must not reuse an upstream DeepSeek application identifier')
+          }
+          const settings = [`DSH_DESKTOP_APP_ID=${appId}`]
+          let mode
+          if (process.env.LEPAL_AUTO_UPDATE === 'true') {
+            const updateOrigin = httpsOrigin('LEPAL_UPDATE_ORIGIN')
+            const authOrigin = httpsOrigin('LEPAL_AUTH_ORIGIN')
+            settings.push(
+              'DSH_DESKTOP_AUTO_UPDATE_ENV=test',
+              `DOWNLOAD_TEST_ORIGIN=${updateOrigin}`,
+              `DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN=${updateOrigin}`,
+              `DSH_DESKTOP_MANDATORY_UPDATE_CONFIG='${JSON.stringify({ allowedAuthOrigins: [authOrigin] })}'`,
+            )
+            mode = `update configuration through ${updateOrigin}`
+          } else {
+            settings.push('DSH_DESKTOP_UPDATES_DISABLED=1')
+            mode = 'updates disabled'
+          }
+          writeFileSync('apps/desktop/.env.windows', `${settings.join('\n')}\n`, 'utf8')
+          console.log(`Prepared unsigned Windows packaging with ${mode}`)
           '@ | node --input-type=module
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Resolve fork and lepal build versions
@@ -152,19 +188,22 @@ jobs:
           FORK_VERSION: ${{ steps.settings.outputs.fork_version }}
           LEPAL_BUILD_VERSION: ${{ steps.settings.outputs.lepal_version }}
           PACKAGE_VERSION: ${{ steps.settings.outputs.version }}
+          AUTO_UPDATE: ${{ inputs.auto_update }}
         run: |
           $artifactDirectory = Join-Path $env:GITHUB_WORKSPACE 'apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts'
           $installers = @(Get-ChildItem -LiteralPath $artifactDirectory -Filter '*.exe' -File)
           if ($installers.Count -eq 0) { throw 'No unsigned Windows installer was produced' }
+          $updateMode = if ($env:AUTO_UPDATE -eq 'true') { 'LePal test service configuration (unsigned, no usable feed)' } else { 'updates disabled' }
           $lines = @(
             '## lepal Windows x64 unsigned build',
             '',
             "- Fork version: $env:FORK_VERSION",
             "- lepal version: $env:LEPAL_BUILD_VERSION",
             "- Combined build version: $env:PACKAGE_VERSION",
+            "- Update mode: $updateMode",
             "- Commit: $env:GITHUB_SHA",
             '',
-            'Download the installer ZIP from the Artifacts section of this run. Retention: 14 days.',
+            'Download the installer from the Artifacts section of this run. Retention: 14 days.',
             ''
           )
           foreach ($installer in $installers) {
