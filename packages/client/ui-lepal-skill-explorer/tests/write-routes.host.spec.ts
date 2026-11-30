@@ -82,7 +82,7 @@ describe('LePal Skill Explorer write routes', () => {
     expect((await call('/api/lepal-skill-explorer/update', 'POST', {
       name: 'demo-skill', path, description: 'Second', content: '# Updated\n',
     })).status).toBe(200)
-    expect(await readFile(path, 'utf8')).toContain('description: "Second"')
+    expect(await readFile(path, 'utf8')).toContain('description: Second')
 
     expect((await call('/api/lepal-skill-explorer/set-enabled', 'POST', {
       name: 'demo-skill', path, enabled: false,

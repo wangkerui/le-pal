@@ -5,7 +5,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
 import { unzipSync } from 'fflate'
-import { parse as parseYaml } from 'yaml'
+import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
 
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
 const MAX_ARCHIVE_BYTES = 8 * 1024 * 1024
@@ -91,6 +91,19 @@ export function buildSource(input: {
   return lines.join('\n')
 }
 
+/** Build a SKILL.md while preserving all other existing frontmatter fields. */
+function buildUpdatedSource(existing: Record<string, unknown>, input: {
+  readonly name: string
+  readonly description: string
+  readonly whenToUse?: string | undefined
+  readonly body: string
+}): string {
+  const frontmatter: Record<string, unknown> = { ...existing, name: input.name, description: input.description }
+  if (input.whenToUse?.trim()) frontmatter.whenToUse = input.whenToUse.trim()
+  else delete frontmatter.whenToUse
+  return `---\n${stringifyYaml(frontmatter).trimEnd()}\n---\n\n${input.body.trim()}\n`
+}
+
 /** Create a new directory-bundle skill without replacing an existing one. */
 export async function createSkill(input: {
   readonly root: SkillRootName
@@ -134,8 +147,7 @@ export async function updateSkill(input: {
   assertWritable(path, input.cwd)
   if (basename(path) !== 'SKILL.md') throw new SkillFileError('not a SKILL.md path')
   const existing = parseSkillSource(await readFile(path, 'utf8'))
-  const disabled = existing.frontmatter['disable-model-invocation'] === true
-  await writeFileAtomic(path, buildSource({ ...input, disabled }), { mode: 0o644, dirMode: 0o755 })
+  await writeFileAtomic(path, buildUpdatedSource(existing.frontmatter, input), { mode: 0o644, dirMode: 0o755 })
   return path
 }
 
