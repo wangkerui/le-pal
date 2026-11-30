@@ -47,7 +47,7 @@ packages/client/ui-lepal-feedback/
 - 在 Settings 中贡献一个独立的 LePal feedback 行。
 - 点击后在系统浏览器打开配置的收集页。
 - 不重新启用账号菜单，不依赖 `ui-settings-account`。
-- 收集页 URL 作为显式配置；默认值在获得确认前不写死。
+- 收集页 URL 作为显式配置，默认值为 `https://infocol.paas.cmbchina.com/web/collectionDown.html?colId=0ffd5926-5bb7-44f5-aa20-40f50cf6adb3`；测试环境可用配置覆盖，不在代码中维护第二份默认地址。
 
 实现边界：
 
@@ -102,7 +102,9 @@ packages/client/ui-lepal-skill-explorer/
 
 - Host half 注册 `SkillProvider`，从包内 `skills/` 读取内置 skills。
 - 首批内置 `skill-creator`：指导模型按官方格式创建 `SKILL.md`、资源文件和触发描述。
-- 内置 skills 使用 `BUNDLED_SKILL_RANK`，显示为 bundled 来源；不写入用户 home。
+- 推荐同时内置 `skill-reviewer`：在导入第三方 skill 或启用前检查提示注入、凭据/网络请求、破坏性命令、过宽触发词和不可信资源引用。
+- 推荐内置 `skill-packager`：把一个 skill 目录整理为可分享的 zip（规范目录、`SKILL.md` 和资源清单），与默认 zip 导入形成闭环；如果首版不做导出，可延后。
+- 内置 skills 使用 `BUNDLED_SKILL_RANK`，显示为 bundled 来源；不写入用户 home。只增加有明确职责的 skill，避免目录描述膨胀。
 - 资源通过 package `files` 和 `exports` 随包发布。
 - 新增 package README、icon、locale 和 skill provider 测试。
 
@@ -118,7 +120,8 @@ packages/client/ui-lepal-skill-explorer/
 - 搜索、来源筛选、启用/禁用筛选、分组折叠。
 - 行操作：启用/禁用、复制为草稿、编辑、移入 `.trash`。
 - Create/Edit 读取和写入官方 `SKILL.md` 格式。
-- Import 支持目录或 zip 时先评估新增依赖；如果 zip 引入大依赖，拆成 C3。
+- Import 首版同时支持 zip 和目录；zip 是默认选项，目录作为第二入口。浏览器端复用已有 `fflate` 解压，不新增另一套 zip 依赖。
+- zip 只接受包含有效 `SKILL.md` 的候选；导入永远只创建文件，不覆盖已有 skill，并对重复名称、路径穿越、符号链接和超大归档做拒绝或限额处理。
 - 所有用户可见文案进入 locale 字典。
 
 实现使用官方 Client slot/layout 服务，不新增核心 slot，不接管 DOM。注册失败只降级面板，不让 shell boot 失败。
@@ -167,6 +170,6 @@ packages/client/ui-lepal-skill-explorer/
 
 ## 待确认
 
-1. LePal feedback 收集页使用哪个 URL；测试和生产是否需要两个配置。
-2. 首批内置 skills 除 `skill-creator` 外是否还要指定名称。
-3. Import 的 zip 支持是否必须在 C2，还是可以延后到 C3。
+1. 首批内置 skills 是否采用推荐的 `skill-creator` + `skill-reviewer` + `skill-packager` 三项；如果不需要导出，可去掉 `skill-packager`。
+2. Feedback 是否需要测试环境覆盖地址；默认生产地址已确定为 CMB 收集页。
+3. zip 导入的单包大小上限和允许的文件类型是否需要额外限制。
