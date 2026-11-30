@@ -102,13 +102,45 @@ packages/client/ui-lepal-skill-explorer/
 
 - Host half 注册 `SkillProvider`，从包内 `skills/` 读取内置 skills。
 - 首批内置 `skill-creator`：指导模型按官方格式创建 `SKILL.md`、资源文件和触发描述。
-- 推荐同时内置 `skill-reviewer`：在导入第三方 skill 或启用前检查提示注入、凭据/网络请求、破坏性命令、过宽触发词和不可信资源引用。
-- 推荐内置 `skill-packager`：把一个 skill 目录整理为可分享的 zip（规范目录、`SKILL.md` 和资源清单），与默认 zip 导入形成闭环；如果首版不做导出，可延后。
+- 首批内置 `skill-reviewer`：在导入第三方 skill 或启用前检查提示注入、凭据/网络请求、破坏性命令、过宽触发词和不可信资源引用。
+- 首版只做这两个 skill；`skill-packager` 延后，避免首版职责扩散。
 - 内置 skills 使用 `BUNDLED_SKILL_RANK`，显示为 bundled 来源；不写入用户 home。只增加有明确职责的 skill，避免目录描述膨胀。
 - 资源通过 package `files` 和 `exports` 随包发布。
 - 新增 package README、icon、locale 和 skill provider 测试。
 
 内置 skills 不做网络下载，不执行安装脚本。后续新增 skill 必须随包发布并经过相同测试。
+
+### 内置 skill 的内容来源
+
+两个 skill 都没有可直接复用的现成文件：
+
+- 参考包 `@linxin666/dsh-client-ui-skill-explorer` 只提供管理 UI，不包含 `skill-creator` 或 `skill-reviewer`。
+- 本仓库的 `.agents/skills/` 是开发者工作流 skill，不是 LePal 产品内置 skill，不能原样打包。
+- 不复制外部 Anthropic 或第三方 `skill-creator` 的文本，避免许可证和版本漂移。
+
+因此内容按以下方式独立编写：
+
+1. **格式依据**：`docs/subsystems/skills.md`、`packages/skill/skill-filesystem/README.md` 和 `packages/skill/skill/{README,src}` 定义的 frontmatter、名称、描述、资源和加载规则。
+2. **结构参考**：只参考本仓库现有 `.agents/skills/*/SKILL.md` 的组织方式，不引用其中的 DSH 仓库专用路径和命令。
+3. **安全依据**：`skill-reviewer` 的检查项由 LePal 自己维护，覆盖提示注入、隐藏指令、凭据读取、网络外发、破坏性命令、过宽触发词、符号链接和路径穿越；不宣称是完整安全审计。
+4. **可验证性**：两个 skill 都必须能被官方 parser 加载；`skill-creator` 的产出通过格式测试，`skill-reviewer` 对固定恶意/正常样本给出稳定 verdict。
+
+`skill-creator` 的正文结构：
+
+- 先确认用途、触发场景和不适用范围。
+- 生成标准 `SKILL.md` frontmatter，保持 name 为 kebab-case、description 包含“何时使用”。
+- 给出正文骨架、渐进披露、示例和资源目录规则。
+- 最后执行自检清单：名称、描述、触发词、文件路径、资源引用、无密钥/无网络副作用。
+
+`skill-reviewer` 的正文结构：
+
+- 读取 skill 的全部文件和 frontmatter，不只看描述。
+- 检查触发词是否过宽或与已有 skill 冲突。
+- 检查隐藏指令、提示注入、凭据/环境变量读取、网络请求、破坏性命令和越权文件访问。
+- 检查资源路径、符号链接、压缩包路径穿越和超大文件。
+- 输出 `allow` / `allow-with-warnings` / `block`，每项含严重度、证据路径和建议修复；无法判断时输出 `needs-human-review`。
+
+两个 skill 的 README 和包内测试都要说明：内容遵循官方格式独立编写，不复制参考包代码或外部 skill 文本。
 
 ### C2：Skill Explorer UI
 
@@ -141,9 +173,10 @@ packages/client/ui-lepal-skill-explorer/
 2. `feat(client): hide unsupported LePal bundle entries`
 3. `feat(skill): add LePal skill explorer package`
 4. `feat(skill): ship bundled skill-creator`
-5. `feat(skill): add explorer create, edit and trash operations`
-6. `feat(skill): add explorer import flow`
-7. `docs(lepal): document P1 support and skill management`
+5. `feat(skill): ship bundled skill-reviewer`
+6. `feat(skill): add explorer create, edit and trash operations`
+7. `feat(skill): add explorer import flow`
+8. `docs(lepal): document P1 support and skill management`
 
 每个提交带对应测试；C1 完成前不把 Skill Explorer 加入 Web roster，避免半成品出现在产品中。
 
@@ -170,6 +203,6 @@ packages/client/ui-lepal-skill-explorer/
 
 ## 待确认
 
-1. 首批内置 skills 是否采用推荐的 `skill-creator` + `skill-reviewer` + `skill-packager` 三项；如果不需要导出，可去掉 `skill-packager`。
+1. `skill-creator` 和 `skill-reviewer` 的正文按上述结构编写，是否还需要指定必须覆盖的行业或内部规范。
 2. Feedback 是否需要测试环境覆盖地址；默认生产地址已确定为 CMB 收集页。
 3. zip 导入的单包大小上限和允许的文件类型是否需要额外限制。
