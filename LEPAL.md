@@ -1,0 +1,67 @@
+# LePal fork supplement
+
+English | [中文](LEPAL.zh.md)
+
+This repository is a LePal product layer on the DeepSeek Harness engine. The inherited [README](README.md) and everything under `docs/` continue to describe the shared upstream engine. This supplement records only the LePal-specific differences, so upstream documentation can remain unchanged and merges stay narrow.
+
+## Product boundary
+
+LePal uses its own display name, blue-diamond artwork, `com.lepal.harness` application identity, and `lepal` public command. The desktop app uses LePal application data, while the CLI and desktop share the selected LePal home. Official DeepSeek Harness remains separately installable.
+
+Internal engine identifiers are deliberately unchanged: `@deepseek-ai/dsh-*` package names, `DSH_HOME`, `DSH_DESKTOP_*`, `dsh` manifest fields, `dsh-app://`, SDK type names, Session formats, and wire protocols.
+
+## Running LePal
+
+From source, the upstream development launcher remains `pnpm dsh`:
+
+```sh
+pnpm install
+pnpm dsh web
+```
+
+An installed LePal package exposes only `lepal`, with no installed `dsh` alias:
+
+```sh
+lepal web
+lepal --profile headless "summarize this repository"
+lepal plugin --profile web list
+```
+
+The default data directory is `~/.lepal`. LePal does not inspect, copy, migrate, or delete `~/.dsh`. Set `DSH_HOME` only when an explicit shared or alternate home is required.
+
+## P0 product behavior
+
+The first run shows a one-time brand-only page with one Get started action. It performs no account, credential, endpoint, or model-discovery operation. Completion is stored in LePal's Electron user data.
+
+Account routes and account UI remain in the source tree but are disabled in the LePal Web and Desktop composition. Configure model providers later in Settings → Models. The existing credential and account implementations are retained so upstream merges do not need to resolve deleted modules.
+
+Automatic updates are disabled. Packaged builds carry no update feed, channel, or mandatory-update policy, and the Web update settings are not exposed. The updater implementation is retained for a future LePal-owned service.
+
+## Documentation and merge policy
+
+Upstream README, package README, and `docs/` files are not rewritten for branding. Add LePal-specific behavior in this supplement, `LEPAL_P0_PLAN.md`, the new upgrade guides, or a new package README. Modify an upstream document only when a shared contract changed and leaving it unchanged would be factually unsafe.
+
+Prefer additions over edits and edits over deletions. New brand packages, new locale rows, and new documentation files are preferred. The account backend, notification modules, and their test fixtures remain in the tree; the LePal composition hides their entries and the new brand welcome replaces the legacy account page. No upstream test fixture is removed. A legacy test that no longer describes a shipped LePal surface is skipped with a reason.
+
+The Python SDK and Python runtime are unchanged in P0. They remain developer integrations for the upstream `dsh` command and are not a LePal launch surface until an additive adapter is accepted. The reason is recorded in the plan.
+
+Generated reference pages follow their generators. When source command names or configuration defaults change, regenerate the affected catalog rather than hand-editing it.
+
+## Release commands
+
+Packaging is intentionally run by the release owner, not during ordinary development. Unsigned local macOS verification:
+
+```sh
+pnpm run package:desktop:mac:arm64:unsigned
+pnpm run package:desktop:win:x64:unsigned
+```
+
+Run the Windows command on Windows. If the packaging host cannot reach GitHub but already has the Electron zip (for example under `apps/desktop/.desktop-build/downloads/`), set `DSH_DESKTOP_ELECTRON_ARCHIVE` to that zip to skip the network download and checksum fetch. Run packaging from a real terminal: its runtime smoke creates a pseudo-terminal and can abort under a non-TTY runner. A harness shell that exports `ELECTRON_RUN_AS_NODE=1` must unset it for the command. Signed macOS and Windows packaging require the publisher and platform credentials defined in [the packaging guide](apps/desktop/packaging/README.md). The exact production commands are recorded in [LEPAL_P0_PLAN.md](LEPAL_P0_PLAN.md).
+
+## Documentation map
+
+- [LEPAL_P0_PLAN.md](LEPAL_P0_PLAN.md) — accepted decisions, implementation boundary, commands, and acceptance.
+- [LePal command guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-cli-command/guide.md) — migrating scripts from `dsh` to `lepal`.
+- [LePal home guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-home-directory/guide.md) — moving data to `~/.lepal` manually.
+- [LePal Desktop identity guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-desktop-identity/guide.md) — coexistence with official DeepSeek Harness.
+- [LePal P0 Agent Note](.agents/notes/implemented/architecture/2026-11-29-lepal-p0-independent-brand.md) — rationale and alternatives.
