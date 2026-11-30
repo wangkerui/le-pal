@@ -61,6 +61,7 @@ Windows 命令在 Windows 环境执行。如果打包主机无法访问 GitHub�
 ## 文档导航
 
 - [LEPAL_P0_PLAN.md](LEPAL_P0_PLAN.md) — 已确认决策、实施边界、命令与验收。
+- [LEPAL_P1_PLAN.md](LEPAL_P1_PLAN.md) — 待确认的 P1 范围、合并成本与实施前置决策。
 - [LePal 命令指南](docs/upgrade-guide/v0.2.2-rc.5/lepal-cli-command/guide.zh.md) — 将脚本从 `dsh` 迁移到 `lepal`。
 - [LePal home 指南](docs/upgrade-guide/v0.2.2-rc.5/lepal-home-directory/guide.zh.md) — 手工把数据迁移到 `~/.lepal`。
 - [LePal Desktop 身份指南](docs/upgrade-guide/v0.2.2-rc.5/lepal-desktop-identity/guide.zh.md) — 与官方 DeepSeek Harness 共存。

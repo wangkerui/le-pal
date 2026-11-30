@@ -61,6 +61,7 @@ Run the Windows command on Windows. If the packaging host cannot reach GitHub bu
 ## Documentation map
 
 - [LEPAL_P0_PLAN.md](LEPAL_P0_PLAN.md) — accepted decisions, implementation boundary, commands, and acceptance.
+- [LEPAL_P1_PLAN.md](LEPAL_P1_PLAN.md) — proposed product scope, merge costs, and decisions required before implementation.
 - [LePal command guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-cli-command/guide.md) — migrating scripts from `dsh` to `lepal`.
 - [LePal home guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-home-directory/guide.md) — moving data to `~/.lepal` manually.
 - [LePal Desktop identity guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-desktop-identity/guide.md) — coexistence with official DeepSeek Harness.
