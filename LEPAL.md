@@ -35,7 +35,7 @@ The first run shows a one-time brand-only page with one Get started action. It p
 
 Account routes and account UI remain in the source tree but are disabled in the LePal Web and Desktop composition. Configure model providers later in Settings → Models. The existing credential and account implementations are retained so upstream merges do not need to resolve deleted modules.
 
-Automatic updates are disabled. Packaged builds carry no update feed, channel, or mandatory-update policy, and the Web update settings are not exposed. The updater implementation is retained for a future LePal-owned service.
+Automatic updates are disabled by default: a packaged build carries no update feed, channel, or mandatory-update policy, and the Web update settings are not exposed. A packaging run may opt into the shared updater with the test deployment and an explicit LePal-owned origin, which embeds the mandatory-update policy while an unsigned build still produces no usable feed. Production deployments and upstream DeepSeek origins are rejected. The updater implementation stays dormant until that LePal service exists.
 
 ## Documentation and merge policy
 

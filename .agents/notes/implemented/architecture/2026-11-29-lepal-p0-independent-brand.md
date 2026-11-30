@@ -20,7 +20,7 @@ User data defaults to `~/.lepal`. LePal does not inspect or migrate `~/.dsh`; `D
 
 First run is a one-time brand page with one Get started action. It stores completion in LePal Electron user data and performs no account, credential, endpoint, or model-discovery operation. The LePal Web and Desktop compositions omit the account routes and account UI while keeping the API-key provider available for later configuration in Models.
 
-P0 packages with updates disabled. It writes no update feed or mandatory-update policy, performs no automatic or user-initiated check, and exposes no Web update settings. The shared updater implementation remains dormant for a future LePal-owned service. Signed builds require an explicit publisher name in addition to platform signing credentials.
+P0 packages with updates disabled. A packaging run can opt into the shared updater with the test deployment and an explicit LePal-owned origin, which embeds the mandatory-update policy but produces no usable feed for an unsigned build; production deployments and upstream DeepSeek origins are rejected. Otherwise it writes no update feed or mandatory-update policy, performs no automatic or user-initiated check, and exposes no Web update settings. The shared updater implementation remains dormant for a future LePal-owned service. Signed builds require an explicit publisher name in addition to platform signing credentials.
 
 All real LePal packaging paths reject `com.deepseek.*`. Windows command registration uses a LePal owner key and receipt while retaining the shared PATH mutex, so LePal and official DSH do not remove each other's commands.
 
