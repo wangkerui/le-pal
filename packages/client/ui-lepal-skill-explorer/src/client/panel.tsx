@@ -60,13 +60,22 @@ export function SkillExplorerPanel({ t }: { t: Translate }) {
     <div className={css.panelContent}>
       {error === '' ? null : <p className={css.error} role="alert">{error}</p>}
       {loadingEdit ? <p className={css.empty}>{t('panel.loading')}</p> : null}
-      {tab === 'skills' ? <SkillsTab t={t} cwd={workspace} onEdit={openEditor} onImport={() => { setTab('import') }}
-        onWorkspace={setWorkspace} onLoaded={loaded} /> : null}
-      {tab === 'create' ? <CreateTab t={t} cwd={workspace} workspaces={workspaces} userRoot={userRoot}
-        onWorkspace={setWorkspace} onSaved={done} onCancel={closeEditor} /> : null}
-      {tab === 'import' ? <ImportTab t={t} cwd={workspace} workspaces={workspaces} userRoot={userRoot}
-        onWorkspace={setWorkspace} onSaved={done} /> : null}
-      {tab === 'edit' && editing !== undefined ? <EditTab t={t} skill={editing} {...(workspace === undefined ? {} : { cwd: workspace })} onSaved={done} onCancel={closeEditor} /> : null}
+      <div className={css.tabPanel} hidden={tab !== 'skills'}>
+        <SkillsTab t={t} cwd={workspace} onEdit={openEditor} onImport={() => { setTab('import') }}
+          onWorkspace={setWorkspace} onLoaded={loaded} />
+      </div>
+      <div className={css.tabPanel} hidden={tab !== 'create'}>
+        <CreateTab t={t} cwd={workspace} workspaces={workspaces} userRoot={userRoot}
+          onWorkspace={setWorkspace} onSaved={done} onCancel={closeEditor} />
+      </div>
+      <div className={css.tabPanel} hidden={tab !== 'import'}>
+        <ImportTab t={t} cwd={workspace} workspaces={workspaces} userRoot={userRoot}
+          onWorkspace={setWorkspace} onSaved={done} />
+      </div>
+      {editing === undefined ? null : <div className={css.tabPanel} hidden={tab !== 'edit'}>
+        <EditTab key={editing.path} t={t} skill={editing} {...(workspace === undefined ? {} : { cwd: workspace })}
+          onSaved={done} onCancel={closeEditor} />
+      </div>}
     </div>
   </div>
 }

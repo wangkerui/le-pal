@@ -66,6 +66,7 @@ function selectedWorkspace(workspaces: readonly WorkspaceItem[], cwd: string | u
 export function CreateTab({ t, cwd: initialCwd, workspaces, userRoot, onWorkspace, onSaved, onCancel }: FormProps) {
   const [cwd, setCwd] = useState(initialCwd)
   const [root, setRoot] = useState<'user' | 'project'>('user')
+  useEffect(() => { setCwd(initialCwd) }, [initialCwd])
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [whenToUse, setWhenToUse] = useState('')
@@ -149,6 +150,7 @@ export function EditTab({ t, cwd, skill, onSaved, onCancel }: EditProps) {
 export function ImportTab({ t, cwd: initialCwd, workspaces, userRoot, onWorkspace, onSaved }: ImportProps) {
   const [cwd, setCwd] = useState(initialCwd)
   const [root, setRoot] = useState<'user' | 'project'>('user')
+  useEffect(() => { setCwd(initialCwd) }, [initialCwd])
   const [mode, setMode] = useState<'zip' | 'directory'>('zip')
   const [source, setSource] = useState<{ archive: string } | { files: Record<string, string> }>()
   const [report, setReport] = useState<ImportResult>()

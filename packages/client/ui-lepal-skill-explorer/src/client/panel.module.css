@@ -58,6 +58,17 @@
   overflow: hidden;
 }
 
+.tabPanel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.tabPanel[hidden] {
+  display: none;
+}
+
 .fillBody {
   display: flex;
   flex: 1;
