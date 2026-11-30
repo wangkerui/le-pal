@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 摘要
 
-本包在 Settings 中加入 LePal 自己的反馈页面。点击操作会在新标签页打开配置的 HTTPS 收集表。它不提供 Host 行为。
+本包在侧栏底部、Settings 旁加入 LePal 自己的“意见反馈”入口。点击会在新标签页打开配置的 HTTPS 收集表。它不提供 Host 行为。
 
 ## 目录
 
@@ -34,7 +34,7 @@ LePal 的发布组合会挂载本包。默认目标为 LePal 反馈收集表。
 <a id="understand-the-implementation"></a>
 ## 了解实现
 
-浏览器半边注册带本地化文案的 `settings.section` 条目及其导航图标。点击时以 `noopener,noreferrer` 打开配置的 URL；它不代理、不内嵌、也不读取目标页面。
+浏览器半边注册带图标和本地化标签的 `sidebar.footer.action` 条目。点击时以 `noopener,noreferrer` 打开配置的 URL；它不代理、不内嵌、也不读取目标页面。
 
 -----
 

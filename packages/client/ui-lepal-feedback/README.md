@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package adds a LePal-owned feedback section to Settings. Activating its action opens the configured HTTPS collection form in a new tab. It contributes no Host behavior.
+This package adds a LePal-owned feedback entry beside Settings in the sidebar footer. Activating it opens the configured HTTPS collection form in a new tab. It contributes no Host behavior.
 
 ## Table of Contents
 
@@ -34,7 +34,7 @@ Set `url` to another HTTPS collection form when a deployment needs a different d
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-The browser half registers a `settings.section` entry and its navigation icon with localized copy. The action opens the configured URL with `noopener,noreferrer`; it does not proxy, embed, or read the destination.
+The browser half registers a `sidebar.footer.action` entry with an icon and localized label. The action opens the configured URL with `noopener,noreferrer`; it does not proxy, embed, or read the destination.
 
 -----
 

@@ -2,10 +2,10 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
 import z from '@deepseek-ai/schemastery'
-import { FeedbackIcon, FeedbackSection } from './FeedbackSection.tsx'
+import { FeedbackAction } from './FeedbackAction.tsx'
 import { en, zh, type LePalFeedbackKey } from './locales.ts'
 
 const NS = 'lepal-feedback'
@@ -39,17 +39,11 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'lepal-feedback: dictionaries')
   const t = ctx.locale.bind(NS) as (key: LePalFeedbackKey) => string
   const open = (): void => { window.open(target.toString(), '_blank', 'noopener,noreferrer') }
-  ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section',
+  ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
+    name: 'sidebar.footer.action',
     id: 'lepal-feedback',
-    order: 80,
-    label: () => t('entry.label'),
+    order: 50,
     locale: NS,
     inject: () => ({ open, t }),
-  }, FeedbackSection as never))
-  ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
-    name: 'settings.section.icon',
-    id: 'lepal-feedback',
-    label: () => t('entry.label'),
-  }, FeedbackIcon))
+  }, FeedbackAction as never))
 }

@@ -12,7 +12,7 @@ P1 只做三项：
 
 ## 当前实施状态
 
-P1-A 已加入 `packages/client/ui-lepal-feedback`，在 Settings 中提供 LePal 反馈页面和默认 HTTPS 收集页。P1-C1 已加入 `packages/client/ui-lepal-skill-explorer` 的包骨架、Host `SkillProvider`、Apache-2.0 归属文件和适配后的 `skill-creator`。P1-C2 已加入列表/详情 Host 路由、项目与用户 skill 扫描、侧栏入口和 Skills 面板。P1-C3 已加入 create、update、enable、trash、zip/目录导入和对应页面；`skill-reviewer` 已作为第二个 bundled skill 接入。
+P1-A 已加入 `packages/client/ui-lepal-feedback`，在侧栏底部 Settings 旁提供“意见反馈”入口并直接打开默认 HTTPS 收集页。P1-C1 已加入 `packages/client/ui-lepal-skill-explorer` 的包骨架、Host `SkillProvider`、Apache-2.0 归属文件和适配后的 `skill-creator`。P1-C2 已加入列表/详情 Host 路由、项目与用户 skill 扫描、侧栏入口和 Skills 面板。P1-C3 已加入 create、update、enable、trash、zip/目录导入和对应页面；`skill-reviewer` 已作为第二个 bundled skill 接入。
 
 ## 上游合并原则
 
@@ -48,7 +48,7 @@ packages/client/ui-lepal-feedback/
 
 职责：
 
-- 在 Settings 中贡献一个独立的 LePal feedback 行。
+- 在侧栏底部 Settings 旁贡献一个独立的 LePal“意见反馈”入口。
 - 点击后在系统浏览器打开配置的收集页。
 - 不重新启用账号菜单，不依赖 `ui-settings-account`。
 - 收集页 URL 作为显式配置，默认值为 `https://infocol.paas.cmbchina.com/web/collectionDown.html?colId=0ffd5926-5bb7-44f5-aa20-40f50cf6adb3`；测试环境可用配置覆盖，不在代码中维护第二份默认地址。
