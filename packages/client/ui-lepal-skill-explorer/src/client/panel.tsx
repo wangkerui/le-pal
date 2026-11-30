@@ -1,6 +1,6 @@
 /** LePal Skill Explorer panel with a list and create/edit/import tabs. */
 import { useState } from 'react'
-import { readSkill, type SkillDetail, type SkillEntry } from './api.ts'
+import { readSkill, type SkillDetail, type SkillEntry, type WorkspaceItem } from './api.ts'
 import { CreateTab, EditTab, ImportTab } from './forms.tsx'
 import { SkillsTab } from './SkillsTab.tsx'
 import type { SkillExplorerKey } from './locales.ts'
@@ -15,11 +15,20 @@ export function SkillExplorerPanel({ t }: { t: Translate }) {
   const [editing, setEditing] = useState<SkillDetail>()
   const [loadingEdit, setLoadingEdit] = useState(false)
   const [error, setError] = useState('')
+  const [workspaces, setWorkspaces] = useState<readonly WorkspaceItem[]>([])
+  const [workspace, setWorkspace] = useState<string>()
+  const [userRoot, setUserRoot] = useState('')
+
+  const loaded = (list: { readonly workspaces: readonly WorkspaceItem[]; readonly cwd: string; readonly userRoot: string }): void => {
+    setWorkspaces(list.workspaces)
+    setUserRoot(list.userRoot)
+    setWorkspace(current => current !== undefined && list.workspaces.some(item => item.path === current) ? current : (list.cwd === '' ? undefined : list.cwd))
+  }
 
   const openEditor = (skill: SkillEntry): void => {
     setLoadingEdit(true)
     setError('')
-    readSkill(skill.name).then((detail) => { setEditing(detail); setTab('edit') }).catch((reason: unknown) => {
+    readSkill(skill.name, workspace).then((detail) => { setEditing(detail); setTab('edit') }).catch((reason: unknown) => {
       setError(reason instanceof Error ? reason.message : t('panel.error'))
     }).finally(() => { setLoadingEdit(false) })
   }
@@ -51,10 +60,13 @@ export function SkillExplorerPanel({ t }: { t: Translate }) {
     <div className={css.panelContent}>
       {error === '' ? null : <p className={css.error} role="alert">{error}</p>}
       {loadingEdit ? <p className={css.empty}>{t('panel.loading')}</p> : null}
-      {tab === 'skills' ? <SkillsTab t={t} onEdit={openEditor} onImport={() => { setTab('import') }} /> : null}
-      {tab === 'create' ? <CreateTab t={t} onSaved={done} onCancel={closeEditor} /> : null}
-      {tab === 'import' ? <ImportTab t={t} onSaved={done} /> : null}
-      {tab === 'edit' && editing !== undefined ? <EditTab t={t} skill={editing} onSaved={done} onCancel={closeEditor} /> : null}
+      {tab === 'skills' ? <SkillsTab t={t} cwd={workspace} onEdit={openEditor} onImport={() => { setTab('import') }}
+        onWorkspace={setWorkspace} onLoaded={loaded} /> : null}
+      {tab === 'create' ? <CreateTab t={t} cwd={workspace} workspaces={workspaces} userRoot={userRoot}
+        onWorkspace={setWorkspace} onSaved={done} onCancel={closeEditor} /> : null}
+      {tab === 'import' ? <ImportTab t={t} cwd={workspace} workspaces={workspaces} userRoot={userRoot}
+        onWorkspace={setWorkspace} onSaved={done} /> : null}
+      {tab === 'edit' && editing !== undefined ? <EditTab t={t} skill={editing} {...(workspace === undefined ? {} : { cwd: workspace })} onSaved={done} onCancel={closeEditor} /> : null}
     </div>
   </div>
 }

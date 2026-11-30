@@ -22,7 +22,7 @@ it('lists grouped skills, filters by search, and reads a skill body', async () =
   vi.stubGlobal('fetch', vi.fn(async (input: string) => {
     if (input.includes('/list')) {
       return Response.json({
-        cwd: '/workspace', complete: true, groups: [{
+        cwd: '/workspace', userRoot: '/home/user/.lepal/skills', workspaces: [{ id: 'ws', title: 'Workspace', path: '/workspace', projectRoot: '/workspace' }], complete: true, groups: [{
           key: 'bundled', title: 'bundled', skills: [{
             name: 'skill-creator', description: 'Create and improve skills', source: 'bundled', path: '/skills/skill-creator/SKILL.md',
             modelInvocable: true, userInvocable: true, writable: false,

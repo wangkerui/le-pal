@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   bytesToBase64, createSkill, importSkills, updateSkill,
-  type ImportResult, type SkillDetail,
+  type ImportResult, type SkillDetail, type WorkspaceItem,
 } from './api.ts'
 import type { SkillExplorerKey } from './locales.ts'
 import css from './panel.module.css'
@@ -11,8 +11,45 @@ type Translate = (key: SkillExplorerKey) => string
 
 interface FormProps {
   readonly t: Translate
+  readonly cwd?: string | undefined
+  readonly workspaces: readonly WorkspaceItem[]
+  readonly userRoot: string
+  readonly onWorkspace: (path: string) => void
   readonly onSaved: () => void
   readonly onCancel: () => void
+}
+
+interface ImportProps {
+  readonly t: Translate
+  readonly cwd?: string | undefined
+  readonly workspaces: readonly WorkspaceItem[]
+  readonly userRoot: string
+  readonly onWorkspace: (path: string) => void
+  readonly onSaved: () => void
+}
+
+/** The project skill directory for the selected Workspace. */
+function projectSkillRoot(workspace: WorkspaceItem | undefined): string {
+  return workspace === undefined ? '' : `${workspace.projectRoot.replace(/[\\/]$/u, '')}/.dsh/skills`
+}
+
+/** One Workspace option with its real path. */
+function WorkspaceOptions({ workspaces }: { workspaces: readonly WorkspaceItem[] }) {
+  return <>{workspaces.map(workspace => <option key={workspace.path} value={workspace.path}>
+    {workspace.title} — {workspace.path}
+  </option>)}</>
+}
+
+/** The project Workspace selector shown only for project-level operations. */
+function WorkspaceField({ t, cwd, workspaces, onChange }: {
+  readonly t: Translate
+  readonly cwd?: string | undefined
+  readonly workspaces: readonly WorkspaceItem[]
+  readonly onChange: (path: string) => void
+}) {
+  return <Field label={t('form.workspace')}><select value={cwd ?? ''} onChange={(event) => { onChange(event.target.value) }}>
+    {workspaces.length === 0 ? <option value="">{t('form.workspace.none')}</option> : <WorkspaceOptions workspaces={workspaces} />}
+  </select></Field>
 }
 
 /** Shared text field wrapper. */
@@ -20,8 +57,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <label className={css.field}><span className={css.fieldLabel}>{label}</span>{children}</label>
 }
 
+/** The selected Workspace descriptor, if any. */
+function selectedWorkspace(workspaces: readonly WorkspaceItem[], cwd: string | undefined): WorkspaceItem | undefined {
+  return workspaces.find(workspace => workspace.path === cwd)
+}
+
 /** Create a new skill under the user or project root. */
-export function CreateTab({ t, onSaved, onCancel }: FormProps) {
+export function CreateTab({ t, cwd: initialCwd, workspaces, userRoot, onWorkspace, onSaved, onCancel }: FormProps) {
+  const [cwd, setCwd] = useState(initialCwd)
   const [root, setRoot] = useState<'user' | 'project'>('user')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -35,7 +78,7 @@ export function CreateTab({ t, onSaved, onCancel }: FormProps) {
     setBusy(true)
     setError('')
     try {
-      await createSkill({ root, name, description, ...(whenToUse === '' ? {} : { whenToUse }), content })
+      await createSkill({ root, ...(cwd === undefined ? {} : { cwd }), name, description, ...(whenToUse === '' ? {} : { whenToUse }), content })
       onSaved()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('form.error'))
@@ -44,9 +87,10 @@ export function CreateTab({ t, onSaved, onCancel }: FormProps) {
 
   return <form className={css.form} onSubmit={(event) => { void submit(event) }}>
     <Field label={t('form.root')}><select value={root} onChange={(event) => { setRoot(event.target.value as 'user' | 'project') }}>
-      <option value="user">{t('form.root.user')}</option>
-      <option value="project">{t('form.root.project')}</option>
+      <option value="user">{t('form.root.user')} — {userRoot}</option>
+      <option value="project" disabled={cwd === undefined}>{t('form.root.project')} — {projectSkillRoot(selectedWorkspace(workspaces, cwd))}</option>
     </select></Field>
+    {root === 'project' ? <WorkspaceField t={t} cwd={cwd} workspaces={workspaces} onChange={(path) => { setCwd(path); onWorkspace(path) }} /> : null}
     <Field label={t('form.name')}><input value={name} onChange={(event) => { setName(event.target.value) }} required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" /></Field>
     <Field label={t('form.description')}><textarea value={description} onChange={(event) => { setDescription(event.target.value) }} required rows={2} /></Field>
     <Field label={t('form.when')}><textarea value={whenToUse} onChange={(event) => { setWhenToUse(event.target.value) }} rows={2} /></Field>
@@ -59,8 +103,17 @@ export function CreateTab({ t, onSaved, onCancel }: FormProps) {
   </form>
 }
 
+/** Props for the in-place editor. */
+interface EditProps {
+  readonly t: Translate
+  readonly cwd?: string | undefined
+  readonly skill: SkillDetail
+  readonly onSaved: () => void
+  readonly onCancel: () => void
+}
+
 /** Edit one existing skill, preserving its disabled state on the host. */
-export function EditTab({ t, skill, onSaved, onCancel }: FormProps & { skill: SkillDetail }) {
+export function EditTab({ t, cwd, skill, onSaved, onCancel }: EditProps) {
   const [description, setDescription] = useState(skill.description)
   const [whenToUse, setWhenToUse] = useState(skill.whenToUse ?? '')
   const [content, setContent] = useState(skill.content)
@@ -72,7 +125,7 @@ export function EditTab({ t, skill, onSaved, onCancel }: FormProps & { skill: Sk
     setBusy(true)
     setError('')
     try {
-      await updateSkill({ name: skill.name, path: skill.path, description, ...(whenToUse === '' ? {} : { whenToUse }), content })
+      await updateSkill({ name: skill.name, path: skill.path, ...(cwd === undefined ? {} : { cwd }), description, ...(whenToUse === '' ? {} : { whenToUse }), content })
       onSaved()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('form.error'))
@@ -93,7 +146,8 @@ export function EditTab({ t, skill, onSaved, onCancel }: FormProps & { skill: Sk
 }
 
 /** Import a zip by default; a directory is packed client-side into the same archive route. */
-export function ImportTab({ t, onSaved }: Pick<FormProps, 't' | 'onSaved'>) {
+export function ImportTab({ t, cwd: initialCwd, workspaces, userRoot, onWorkspace, onSaved }: ImportProps) {
+  const [cwd, setCwd] = useState(initialCwd)
   const [root, setRoot] = useState<'user' | 'project'>('user')
   const [mode, setMode] = useState<'zip' | 'directory'>('zip')
   const [source, setSource] = useState<{ archive: string } | { files: Record<string, string> }>()
@@ -129,7 +183,7 @@ export function ImportTab({ t, onSaved }: Pick<FormProps, 't' | 'onSaved'>) {
     setError('')
     try {
       if (source === undefined) return
-      setReport(await importSkills(root, source))
+      setReport(await importSkills(root, source, cwd))
       onSaved()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('form.error'))
@@ -138,9 +192,10 @@ export function ImportTab({ t, onSaved }: Pick<FormProps, 't' | 'onSaved'>) {
 
   return <div className={css.form}>
     <Field label={t('form.root')}><select value={root} onChange={(event) => { setRoot(event.target.value as 'user' | 'project') }}>
-      <option value="user">{t('form.root.user')}</option>
-      <option value="project">{t('form.root.project')}</option>
+      <option value="user">{t('form.root.user')} — {userRoot}</option>
+      <option value="project" disabled={cwd === undefined}>{t('form.root.project')} — {projectSkillRoot(selectedWorkspace(workspaces, cwd))}</option>
     </select></Field>
+    {root === 'project' ? <WorkspaceField t={t} cwd={cwd} workspaces={workspaces} onChange={(path) => { setCwd(path); onWorkspace(path) }} /> : null}
     <div className={css.modeBar} role="tablist">
       <button type="button" role="tab" aria-selected={mode === 'zip'} onClick={() => { setMode('zip') }}>{t('form.mode.zip')}</button>
       <button type="button" role="tab" aria-selected={mode === 'directory'} onClick={() => { setMode('directory') }}>{t('form.mode.directory')}</button>

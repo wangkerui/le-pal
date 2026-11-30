@@ -13,8 +13,11 @@ type Mark = 'readonly'
 
 interface Props {
   readonly t: Translate
+  readonly cwd?: string | undefined
   readonly onEdit: (skill: SkillEntry) => void
   readonly onImport: () => void
+  readonly onWorkspace: (workspace: string) => void
+  readonly onLoaded: (list: SkillList) => void
 }
 
 /** A row's read-only marker: provider-owned or bundled entries cannot be edited here. */
@@ -30,9 +33,10 @@ function matches(skill: SkillEntry, needle: string): 0 | 1 | undefined {
 }
 
 /** One row with its own busy/confirmation state. */
-function SkillRow({ skill, t, onChanged, onEdit }: {
+function SkillRow({ skill, t, cwd, onChanged, onEdit }: {
   readonly skill: SkillEntry
   readonly t: Translate
+  readonly cwd?: string | undefined
   readonly onChanged: () => void
   readonly onEdit: (skill: SkillEntry) => void
 }) {
@@ -48,7 +52,7 @@ function SkillRow({ skill, t, onChanged, onEdit }: {
     setBusy(true)
     setError('')
     try {
-      await setSkillEnabled(skill.name, path, !skill.modelInvocable)
+      await setSkillEnabled(skill.name, path, !skill.modelInvocable, cwd)
       onChanged()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('panel.error'))
@@ -66,7 +70,7 @@ function SkillRow({ skill, t, onChanged, onEdit }: {
     setBusy(true)
     setError('')
     try {
-      await removeSkill(skill.name, path)
+      await removeSkill(skill.name, path, cwd)
       onChanged()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('panel.error'))
@@ -108,7 +112,7 @@ function SkillRow({ skill, t, onChanged, onEdit }: {
 }
 
 /** The skills tab body. */
-export function SkillsTab({ t, onEdit, onImport }: Props) {
+export function SkillsTab({ t, cwd, onEdit, onImport, onWorkspace, onLoaded }: Props) {
   const [list, setList] = useState<SkillList>()
   const [query, setQuery] = useState('')
   const [levels, setLevels] = useState<readonly string[]>([])
@@ -124,9 +128,10 @@ export function SkillsTab({ t, onEdit, onImport }: Props) {
     const current = ++sequence.current
     setLoading(true)
     try {
-      const next = await listSkills()
+      const next = await listSkills(cwd)
       if (current !== sequence.current) return
       setList(next)
+      onLoaded(next)
       setError('')
     } catch (reason) {
       if (current === sequence.current) setError(reason instanceof Error ? reason.message : t('panel.error'))
@@ -135,7 +140,7 @@ export function SkillsTab({ t, onEdit, onImport }: Props) {
     }
   }
 
-  useEffect(() => { void load() }, [])
+  useEffect(() => { void load() }, [cwd])
 
   const sourceSelected = (key: string): boolean => levels.length === 0 || levels.includes(key)
   const sourceHasSkills = (group: SkillGroup): boolean => group.skills.some((skill) => {
@@ -186,6 +191,13 @@ export function SkillsTab({ t, onEdit, onImport }: Props) {
       <input className={css.search} type="search" value={query} spellCheck={false}
         aria-label={t('panel.search')} placeholder={t('panel.search')} onChange={(event) => { setQuery(event.target.value) }}
         onKeyDown={(event) => { if (event.key === 'Escape') setQuery('') }} />
+      {(list?.workspaces.length ?? 0) > 0 ? <select className={css.workspaceSelect}
+        aria-label={t('filter.workspace')} value={cwd ?? ''}
+        onChange={(event) => { onWorkspace(event.target.value) }}>
+        {(list?.workspaces ?? []).map(workspace => <option key={workspace.path} value={workspace.path}>
+          {workspace.title} — {workspace.path}
+        </option>)}
+      </select> : null}
       <button type="button" className={css.ghostButton} aria-expanded={filtersOpen}
         data-active={facetCount > 0 ? '' : undefined} onClick={() => { setFiltersOpen(value => !value) }}>
         {t('filter.toggle')}{facetCount > 0 ? ` (${facetCount})` : ''}
@@ -230,7 +242,7 @@ export function SkillsTab({ t, onEdit, onImport }: Props) {
             <span className={css.count}>{t('list.count').replace('{count}', String(group.skills.length))}</span>
           </button>
           {expanded ? <p className={css.groupHint}>{t(`panel.groupHint.${group.key}` as SkillExplorerKey)}</p> : null}
-          {expanded ? group.skills.map(skill => <SkillRow key={skill.name} skill={skill} t={t}
+          {expanded ? group.skills.map(skill => <SkillRow key={skill.name} skill={skill} t={t} cwd={cwd}
             onChanged={() => { void load() }} onEdit={onEdit} />) : null}
         </section>
       })}

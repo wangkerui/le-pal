@@ -11,7 +11,7 @@ import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import type { HostConnectionHandle } from '@deepseek-ai/dsh-client-connection'
 import type { Context } from '@deepseek-ai/cordis'
 import { collectSkills, readExplorerSkill } from './collect.ts'
-import { createSkill, importSkills, setSkillEnabled, SkillFileError, trashSkill, updateSkill } from './files.ts'
+import { createSkill, importSkills, projectDirectory, setSkillEnabled, SkillFileError, skillRoots, trashSkill, updateSkill } from './files.ts'
 import {
   BUNDLED_SKILL_RANK,
   type SkillCandidate,
@@ -126,10 +126,32 @@ function admitted(connection: HostConnectionHandle, req: IncomingMessage, res: S
 }
 
 
-/** Current Workspace path; the profile directory is never a skill root. */
-function workspacePath(ctx: Context): string | undefined {
-  const registry = ctx.get?.('workspaceRegistry') as { list(): readonly { path: string }[] } | undefined
-  return registry?.list()[0]?.path
+/** One registered Workspace exposed to the panel. */
+interface WorkspaceChoice {
+  readonly id: string
+  readonly title: string
+  readonly path: string
+  readonly projectRoot: string
+}
+
+/** Read the Workspace registry; the Host profile directory is never a skill root. */
+function workspaceChoices(ctx: Context): WorkspaceChoice[] {
+  const registry = ctx.get?.('workspaceRegistry') as { list(): readonly { id: string; title: string; path: string }[] } | undefined
+  return (registry?.list() ?? []).map(workspace => ({
+    id: workspace.id,
+    title: workspace.title,
+    path: workspace.path,
+    projectRoot: projectDirectory(workspace.path),
+  }))
+}
+
+/** Resolve the requested Workspace path, falling back to the first registered Workspace. */
+function workspacePath(ctx: Context, requested?: string | null): string | undefined {
+  const choices = workspaceChoices(ctx)
+  if (requested === undefined || requested === null || requested === '') return choices[0]?.path
+  const match = choices.find(workspace => workspace.path === requested)
+  if (match === undefined) throw new SkillFileError('workspace is not registered')
+  return match.path
 }
 
 /** Read one bounded JSON request body. */
@@ -161,6 +183,13 @@ function requiredField(body: Record<string, unknown>, name: string): string {
   return value
 }
 
+function bodyWorkspace(ctx: Context, body: Record<string, unknown>, root?: 'user' | 'project'): string | undefined {
+  const requested = stringField(body, 'cwd', true)
+  const cwd = workspacePath(ctx, requested)
+  if (root === 'project' && cwd === undefined) throw new SkillFileError('no workspace is available for a project skill')
+  return cwd
+}
+
 /** Verify that the client path is exactly the path a fresh scan resolved. */
 async function trustedSkill(ctx: Context, name: string, path: string, cwd?: string): Promise<void> {
   const skill = await readExplorerSkill(ctx.skills, cwd, name)
@@ -178,9 +207,13 @@ function routes(ctx: Context): WebRoute[] {
       handler: async (req, res) => {
         if (!admitted(ctx.connection, req, res)) return
         if (req.method !== 'GET') { res.writeHead(405).end(); return }
-        const cwd = workspacePath(ctx)
-        const collected = await collectSkills(ctx.skills, cwd)
-        json(res, 200, { cwd: cwd ?? '', complete: collected.complete, groups: collected.groups })
+        try {
+          const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+          const cwd = workspacePath(ctx, url.searchParams.get('cwd'))
+          const collected = await collectSkills(ctx.skills, cwd)
+          const userRoot = skillRoots(cwd ?? process.cwd()).user
+          json(res, 200, { cwd: cwd ?? '', userRoot, workspaces: workspaceChoices(ctx), complete: collected.complete, groups: collected.groups })
+        } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'list failed' }) }
       },
     },
     {
@@ -189,22 +222,24 @@ function routes(ctx: Context): WebRoute[] {
       handler: async (req, res) => {
         if (!admitted(ctx.connection, req, res)) return
         if (req.method !== 'GET') { res.writeHead(405).end(); return }
-        const url = new URL(req.url ?? '/', 'http://127.0.0.1')
-        const name = url.searchParams.get('name')
-        if (name === null) { json(res, 400, { error: 'name is required' }); return }
-        const skill = await readExplorerSkill(ctx.skills, workspacePath(ctx), name)
-        if (skill === undefined) { json(res, 404, { error: 'skill not found' }); return }
-        if (skill.path === undefined) { json(res, 404, { error: 'skill has no local file' }); return }
-        json(res, 200, {
-          name: skill.name,
-          description: skill.description,
-          ...(skill.whenToUse === undefined ? {} : { whenToUse: skill.whenToUse }),
-          content: await readFile(skill.path, 'utf8'),
-          path: skill.path,
-          modelInvocable: skill.modelInvocable,
-          userInvocable: skill.userInvocable,
-          writable: skill.writable,
-        })
+        try {
+          const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+          const name = url.searchParams.get('name')
+          if (name === null) { json(res, 400, { error: 'name is required' }); return }
+          const skill = await readExplorerSkill(ctx.skills, workspacePath(ctx, url.searchParams.get('cwd')), name)
+          if (skill === undefined) { json(res, 404, { error: 'skill not found' }); return }
+          if (skill.path === undefined) { json(res, 404, { error: 'skill has no local file' }); return }
+          json(res, 200, {
+            name: skill.name,
+            description: skill.description,
+            ...(skill.whenToUse === undefined ? {} : { whenToUse: skill.whenToUse }),
+            content: await readFile(skill.path, 'utf8'),
+            path: skill.path,
+            modelInvocable: skill.modelInvocable,
+            userInvocable: skill.userInvocable,
+            writable: skill.writable,
+          })
+        } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'read failed' }) }
       },
     },
     {
@@ -215,8 +250,7 @@ function routes(ctx: Context): WebRoute[] {
         try {
           const body = await jsonBody(req)
           const root = (stringField(body, 'root') ?? 'user') as 'user' | 'project'
-          const cwd = workspacePath(ctx)
-          if (root === 'project' && cwd === undefined) throw new SkillFileError('no workspace is available for a project skill')
+          const cwd = bodyWorkspace(ctx, body, root)
           const path = await createSkill({
             root,
             cwd: cwd ?? process.cwd(),
@@ -238,7 +272,7 @@ function routes(ctx: Context): WebRoute[] {
           const body = await jsonBody(req)
           const name = requiredField(body, 'name')
           const path = requiredField(body, 'path')
-          const cwd = workspacePath(ctx)
+          const cwd = bodyWorkspace(ctx, body)
           await trustedSkill(ctx, name, path, cwd)
           await updateSkill({
             cwd: cwd ?? process.cwd(), name, path,
@@ -259,7 +293,7 @@ function routes(ctx: Context): WebRoute[] {
           const body = await jsonBody(req)
           const name = requiredField(body, 'name')
           const path = requiredField(body, 'path')
-          const cwd = workspacePath(ctx)
+          const cwd = bodyWorkspace(ctx, body)
           await trustedSkill(ctx, name, path, cwd)
           const moved = await trashSkill({ cwd: cwd ?? process.cwd(), path })
           json(res, 200, { ok: true, moved })
@@ -276,7 +310,7 @@ function routes(ctx: Context): WebRoute[] {
           const name = requiredField(body, 'name')
           const path = requiredField(body, 'path')
           if (typeof body.enabled !== 'boolean') throw new SkillFileError('enabled is required')
-          const cwd = workspacePath(ctx)
+          const cwd = bodyWorkspace(ctx, body)
           await trustedSkill(ctx, name, path, cwd)
           await setSkillEnabled({ cwd: cwd ?? process.cwd(), path, enabled: body.enabled })
           json(res, 200, { ok: true, enabled: body.enabled })
@@ -291,8 +325,7 @@ function routes(ctx: Context): WebRoute[] {
         try {
           const body = await jsonBody(req)
           const root = (stringField(body, 'root') ?? 'user') as 'user' | 'project'
-          const cwd = workspacePath(ctx)
-          if (root === 'project' && cwd === undefined) throw new SkillFileError('no workspace is available for a project skill')
+          const cwd = bodyWorkspace(ctx, body, root)
           const result = await importSkills({
             root,
             cwd: cwd ?? process.cwd(),

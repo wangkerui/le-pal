@@ -20,9 +20,19 @@ export interface SkillGroup {
   readonly skills: readonly SkillEntry[]
 }
 
+/** One registered Workspace available to project-level operations. */
+export interface WorkspaceItem {
+  readonly id: string
+  readonly title: string
+  readonly path: string
+  readonly projectRoot: string
+}
+
 /** Grouped list returned by the host. */
 export interface SkillList {
   readonly cwd: string
+  readonly userRoot: string
+  readonly workspaces: readonly WorkspaceItem[]
   readonly complete: boolean
   readonly groups: readonly SkillGroup[]
 }
@@ -55,19 +65,22 @@ async function request<T>(path: string): Promise<T> {
   return body as T
 }
 
-/** Fetch the grouped skill list from the active Host. */
-export function listSkills(): Promise<SkillList> {
-  return request<SkillList>(LIST)
+/** Fetch the grouped skill list for one Workspace, or the first registered Workspace. */
+export function listSkills(cwd?: string): Promise<SkillList> {
+  return request<SkillList>(cwd === undefined ? LIST : `${LIST}?cwd=${encodeURIComponent(cwd)}`)
 }
 
-/** Read one skill body by its current name. */
-export function readSkill(name: string): Promise<SkillDetail> {
-  return request<SkillDetail>(`${READ}?name=${encodeURIComponent(name)}`)
+/** Read one skill body by its current name and Workspace. */
+export function readSkill(name: string, cwd?: string): Promise<SkillDetail> {
+  const query = new URLSearchParams({ name })
+  if (cwd !== undefined) query.set('cwd', cwd)
+  return request<SkillDetail>(`${READ}?${query.toString()}`)
 }
 
 /** Create one skill under a writable root. */
 export interface CreateSkillInput {
   readonly root: 'user' | 'project'
+  readonly cwd?: string
   readonly name: string
   readonly description: string
   readonly whenToUse?: string
@@ -78,6 +91,7 @@ export interface CreateSkillInput {
 export interface UpdateSkillInput {
   readonly name: string
   readonly path: string
+  readonly cwd?: string
   readonly description: string
   readonly whenToUse?: string
   readonly content: string
@@ -117,21 +131,21 @@ export function updateSkill(input: UpdateSkillInput): Promise<{ ok: true; path: 
 }
 
 /** Move one scanned skill into `.trash`. */
-export function removeSkill(name: string, path: string): Promise<{ ok: true; moved: string }> {
-  return mutate('api/lepal-skill-explorer/delete', { name, path })
+export function removeSkill(name: string, path: string, cwd?: string): Promise<{ ok: true; moved: string }> {
+  return mutate('api/lepal-skill-explorer/delete', { name, path, ...(cwd === undefined ? {} : { cwd }) })
 }
 
 /** Toggle model visibility for one scanned skill. */
-export function setSkillEnabled(name: string, path: string, enabled: boolean): Promise<{ ok: true; enabled: boolean }> {
-  return mutate('api/lepal-skill-explorer/set-enabled', { name, path, enabled })
+export function setSkillEnabled(name: string, path: string, enabled: boolean, cwd?: string): Promise<{ ok: true; enabled: boolean }> {
+  return mutate('api/lepal-skill-explorer/set-enabled', { name, path, enabled, ...(cwd === undefined ? {} : { cwd }) })
 }
 
 /** Import a base64 zip into the chosen root. */
 export type ImportSource = { readonly archive: string } | { readonly files: Readonly<Record<string, string>> }
 
 /** Import a base64 zip or a directory file map into the chosen root. */
-export function importSkills(root: 'user' | 'project', source: ImportSource): Promise<ImportResult> {
-  return mutate('api/lepal-skill-explorer/import', { root, ...source })
+export function importSkills(root: 'user' | 'project', source: ImportSource, cwd?: string): Promise<ImportResult> {
+  return mutate('api/lepal-skill-explorer/import', { root, ...(cwd === undefined ? {} : { cwd }), ...source })
 }
 
 /** Encode bytes as base64 for the JSON import route. */

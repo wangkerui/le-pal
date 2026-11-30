@@ -1,5 +1,6 @@
 /** Guarded skill file operations used by the Skill Explorer write routes. */
 
+import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
@@ -18,12 +19,23 @@ export type SkillRootName = 'user' | 'project'
 /** Error with a stable message safe for the panel. */
 export class SkillFileError extends Error {}
 
+/** Nearest Git project root, or the Workspace itself when no `.git` exists. */
+export function projectDirectory(cwd: string): string {
+  let current = resolve(cwd)
+  while (true) {
+    if (existsSync(join(current, '.git'))) return current
+    const parent = dirname(current)
+    if (parent === current) return resolve(cwd)
+    current = parent
+  }
+}
+
 /** Root paths used by create and import. */
 export function skillRoots(cwd: string): Record<SkillRootName, string> {
   const home = process.env.DSH_HOME?.trim() || join(homedir(), '.lepal')
   return {
     user: join(home, 'skills'),
-    project: join(cwd, '.dsh', 'skills'),
+    project: join(projectDirectory(cwd), '.dsh', 'skills'),
   }
 }
 

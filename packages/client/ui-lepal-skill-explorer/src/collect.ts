@@ -5,6 +5,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import type { SkillSummary } from '@deepseek-ai/dsh-skill'
+import { projectDirectory } from './files.ts'
 
 /** One row sent to the panel. */
 export interface ExplorerSkill {
@@ -55,9 +56,10 @@ function record(value: unknown): value is Record<string, unknown> {
 function rootsFor(cwd?: string): Root[] {
   const roots: Root[] = []
   if (cwd !== undefined) {
+    const project = projectDirectory(cwd)
     roots.push(
-      { key: 'project-dsh', path: join(cwd, '.dsh/skills'), rank: 100 },
-      { key: 'project-agents', path: join(cwd, '.agents/skills'), rank: 200 },
+      { key: 'project-dsh', path: join(project, '.dsh/skills'), rank: 100 },
+      { key: 'project-agents', path: join(project, '.agents/skills'), rank: 200 },
     )
   }
   roots.push(
