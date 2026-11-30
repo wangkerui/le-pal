@@ -77,6 +77,7 @@ C1 包有意保持不完整；这些是分阶段约束，不是隐藏行为。
 - **尚无面板** — Skill Explorer 侧栏和页面签在 P1-C2 加入。
 - **尚无本地 skill 操作** — 创建、编辑、导入和移入 `.trash` 随面板加入。
 - **只有一个内置 skill** — `skill-reviewer` 在 creator 内容评审后加入。
+- **Python 辅助脚本是可选项** — `package_skill.py` 和 `aggregate_benchmark.py` 只使用 Python 标准库；没有 Python 时 skill 仍可使用。
 - **Apache-2.0 资产** — `skills/skill-creator` 保留其上游许可证；包本身为 MIT。
 
 <a id="dev-note"></a>

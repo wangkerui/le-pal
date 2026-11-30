@@ -77,6 +77,7 @@ The C1 package is intentionally incomplete; these are staged constraints, not hi
 - **No panel yet** — the Skill Explorer sidebar and tabs arrive in P1-C2.
 - **No local skill operations yet** — create, edit, import, and trash routes arrive with the panel.
 - **Only one bundled skill** — `skill-reviewer` is added after the creator content is reviewed.
+- **Python helpers are optional** — `package_skill.py` and `aggregate_benchmark.py` use only the Python standard library; the skill still works without Python.
 - **Apache-2.0 asset** — `skills/skill-creator` remains under its upstream license; the package itself is MIT.
 
 <a id="dev-note"></a>

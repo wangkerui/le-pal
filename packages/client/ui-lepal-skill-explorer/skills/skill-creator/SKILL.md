@@ -111,7 +111,7 @@ For each run, record:
 - objective checks, if any;
 - user-facing observations.
 
-Do not invent benchmark numbers. If no baseline was run, say so.
+Do not invent benchmark numbers. If no baseline was run, say so. When grading files exist, `python scripts/aggregate_benchmark.py <results-directory>` can aggregate pass rate, time, and token use; the script uses only the Python standard library. The accepted JSON layout is in `references/eval-schema.md`.
 
 ## Evaluate and improve
 
@@ -143,7 +143,7 @@ skill-name.zip
 
 Use the Skill Explorer's Import tab, choose the zip, review the detected skills, and confirm. Import creates files only; it never overwrites an existing skill. A directory import is available as an alternate path.
 
-If the host provides a `present_files` tool and the user wants the artifact, present the zip after verifying its contents.
+If Python 3 is available, `python scripts/package_skill.py <skill-directory>` validates the skill and creates the zip. Otherwise create the zip manually. If the host provides a `present_files` tool and the user wants the artifact, present the zip after verifying its contents.
 
 ## Safety
 
@@ -171,4 +171,4 @@ Before saying the skill is ready:
 
 ## Source and license
 
-This skill is adapted from Anthropic's `skills/skill-creator` (Apache-2.0). The LePal adaptation removes Claude Code, Claude.ai, Cowork, `claude -p`, eval-viewer, and Python script dependencies, and restates the workflow for LePal tools. See `NOTICE` and `LICENSE.txt` in this directory.
+This skill is adapted from Anthropic's `skills/skill-creator` (Apache-2.0). The LePal adaptation removes Claude Code, Claude.ai, Cowork, `claude -p`, and eval-viewer dependencies, keeps the portable standard-library packaging and benchmark helpers, and restates the workflow for LePal tools. See `NOTICE` and `LICENSE.txt` in this directory.

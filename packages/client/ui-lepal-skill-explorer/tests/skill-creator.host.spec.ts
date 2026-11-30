@@ -42,5 +42,9 @@ describe('LePal bundled skill-creator', () => {
       .toContain('https://github.com/anthropics/skills/tree/main/skills/skill-creator')
     expect(await readFile(new URL('../skills/skill-creator/LICENSE.txt', import.meta.url), 'utf8'))
       .toContain('Apache License')
+    for (const name of ['package_skill.py', 'aggregate_benchmark.py', 'utils.py']) {
+      const script = await readFile(new URL(`../skills/skill-creator/scripts/${name}`, import.meta.url), 'utf8')
+      expect(script).not.toMatch(/^\s*(?:from|import)\s+(?:yaml|subprocess)\b/mu)
+    }
   })
 })

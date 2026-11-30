@@ -127,7 +127,7 @@ packages/client/ui-lepal-skill-explorer/
 1. **来源与许可证**：复制 Anthropic `skills/skill-creator` 的 `SKILL.md`、必要 references 和 LICENSE 到新增包的 `skills/skill-creator/`；在包 README 和 `NOTICE` 中注明来源、Apache-2.0 和 LePal 修改。
 2. **格式依据**：保留 `docs/subsystems/skills.md`、`packages/skill/skill-filesystem/README.md` 和 `packages/skill/skill/{README,src}` 定义的 frontmatter、名称、描述、资源和加载规则。
 3. **LePal 适配**：删除或改写 Claude Code/Claude.ai/Cowork 专属章节、`claude -p` 命令、Anthropic 内部 eval 路径和 subagent 强制假设；保留“捕获意图 → 起草 → 测试 → 评审 → 迭代 → 描述优化 → 打包”的核心流程。
-4. **不搬运的部分**：Anthropic 的 `eval-viewer/`、Python `scripts/` 和参考包中的私有工作流首版不直接移植；如果以后需要，按单独新增资产并重新审查依赖。
+4. **脚本取舍**：保留并适配只依赖 Python 标准库的 `utils.py`、`package_skill.py` 和 `aggregate_benchmark.py`；不移植依赖 `claude -p`、`.claude/commands` 或 eval-viewer 的 `run_eval.py`、`run_loop.py`、`improve_description.py` 和 `eval-viewer/`。
 5. **安全依据**：`skill-reviewer` 的检查项由 LePal 自己维护，覆盖提示注入、隐藏指令、凭据读取、网络外发、破坏性命令、过宽触发词、符号链接和路径穿越；不宣称是完整安全审计。
 6. **可验证性**：两个 skill 都必须能被官方 parser 加载；`skill-creator` 的产出通过格式测试，`skill-reviewer` 对固定恶意/正常样本给出稳定 verdict。
 
@@ -210,7 +210,7 @@ packages/client/ui-lepal-skill-explorer/
 
 ## 待确认
 
-1. `skill-creator` 首版是否只移植核心 SKILL.md 和必要 references，而不带 Anthropic 的 eval-viewer/Python 脚本。
+1. 首版保留标准库 Python helpers（packaging、benchmark）是否满足需要；模型驱动的 eval 循环改用后续 LePal 原生 runner。
 2. `skill-creator` 和 `skill-reviewer` 的正文按上述结构编写，是否还需要指定必须覆盖的行业或内部规范。
 3. Feedback 是否需要测试环境覆盖地址；默认生产地址已确定为 CMB 收集页。
 4. zip 导入的单包大小上限和允许的文件类型是否需要额外限制。
