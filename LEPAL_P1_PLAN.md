@@ -1,105 +1,172 @@
 # LePal P1 产品化方案
 
-本文是 P1 的范围计划，不是已实现说明。P0 的边界见 [LEPAL_P0_PLAN.md](LEPAL_P0_PLAN.md)，产品差异入口见 [LEPAL.md](LEPAL.md)。P1 继续遵守“新增优于变更，变更优于删除”，并优先把 LePal 特有行为放在新增包、新增配置和新增文档中。
+本文是 P1 的范围计划，不是已实现说明。P0 的边界见 [LEPAL_P0_PLAN.md](LEPAL_P0_PLAN.md)，产品差异入口见 [LEPAL.md](LEPAL.md)。
 
-## P1 目标
+P1 只做三项：
 
-P0 已解决独立品牌、`lepal` 命令、`~/.lepal`、一次性 Welcome、Desktop 身份、签名配置和更新禁用。P1 解决“品牌之后产品是否可用、可配置、可支持”：
+1. 新增 LePal feedback 设置入口。
+2. 隐藏 LePal 不提供的实验 bundle。
+3. 自建 LePal Skill Explorer，并随包提供内置 skills。
 
-1. 用户能明确知道问题该反馈到哪里。
-2. LePal 不展示不打算提供的实验插件。
-3. 首启或设置中能配置 LePal 的默认模型服务。
-4. 能逐步加入 LePal 的 skill 发现能力。
-5. 发布渠道和签名安装可重复执行。
+模型网关、首启模型发现、签名安装、发布 CI 和自动更新不在本阶段范围。
 
-P1 不改变 P0 的 fixed decisions：`lepal` 是唯一 npm CLI、默认数据在 `~/.lepal`、Python SDK/runtime 保持原样、内部 DSH 技术标识不变。
+## 上游合并原则
 
-## 上游合并规则
+- 新增包、新增 locale、新增 assets 和新文档承载功能。
+- 只在 Web roster、依赖清单和测试接线处修改上游文件。
+- 不删除账号、Welcome、安装器或测试文件。
+- 不复制 `@linxin666/dsh-client-ui-skill-explorer` 的代码。参考其公开 UI 行为，独立实现，避免许可证和升级耦合。该参考包的 `package.json` 声明 BSD-3-Clause，README 徽章写 Apache-2.0；在许可证澄清前也不复用其源文件或构建产物。
+- 继承的 README、包 README 和 `docs/` 正文不改写；P1 文档写入本文件和新增包 README。
 
-- 先在新增文件/新包中实现；只有共享 composition、入口或默认值必须接线时才改上游文件。
-- 不删除上游文件，不整体搬运 `le-pal-dev` 的 CI 和 packaging 改写。
-- 不把品牌、私有模型网关、第三方插件和 CI 策略放在同一个提交。
-- 每批改动都带自己的测试；文档先写到 `LEPAL*.md`、新升级指南或新包 README，不改写继承文档。
-- 任何外部服务地址、凭据名、模型清单和反馈地址都必须作为显式配置，不硬编码为不可替换的逻辑。
+## 分支策略
 
-## 候选功能与合并成本
+P1 使用独立分支：
 
-| 功能 | 旧分支来源 | 主要改动 | 新增/变更 | 合并成本 | 外部依赖 |
-|---|---|---|---|---|---|
-| 反馈入口 | `feat(client): point feedback at the LePal collection form` | P0 已禁用账号 UI，不能只改 `ui-settings-account` 默认值；需要新增 LePal feedback 入口 | 新增包或新增设置行 | 低到中 | 需要确认 LePal 表单仍有效 |
-| 隐藏实验 bundle | `feat(client): hide the badge and chat-import bundles from the plugin page` | 官方 bundle 列表加 2 个 hidden id | 新增 2 行 | 低 | 无 |
-| Skill Explorer | `feat(web-app): ship the skill explorer as a built-in plugin` | Web bundle roster、package dependency、patch/lock | 新增依赖和一行 roster | 中高 | 第三方 npm 包、许可证、供应链审查 |
-| LePal 模型网关 | `feat(llm): make LePal the built-in provider...` | Welcome 表单、welcome backend、base provider config、模型清单 | 变更多个共享文件 | 高 | 网关地址、密钥策略、模型目录、数据合规 |
-| 首启模型发现 | `feat(desktop): fetch the gateway's models during first-run setup` | Welcome API/backend 和测试 | 变更 Welcome 流程 | 高 | 与网关一起决策 |
-| Windows 签名与发布 | 旧分支 Windows workflow / WebDAV | workflow、packaging env、发布脚本 | 新增/变更 CI | 高 | Windows 证书、发布主机、存储 |
-| 自动更新 | P0 之外 | updater feed、policy、发布服务 | 新增服务 | 很高 | LePal 自有更新域名和签名链路 |
-
-## 推荐 P1 分批
-
-### P1.1：合并安全的支持与页面整理
-
-1. 新增 `packages/client/ui-lepal-feedback`，在 Settings 中贡献一个 LePal feedback 行，打开确认后的收集页；不重新启用账号菜单。如果该地址需要区分测试与生产，使用新增配置项而不是写死多个地址。
-2. 在 `HIDDEN_BUNDLES` 中新增 badge 和 chat-import，只影响 LePal 的插件页，不删除上游包。
-3. 为两处行为增加最小测试；不修改 README、包 README 或历史文档。
-
-这一批不依赖私有网关，适合先落地。
-
-### P1.2：Skill Explorer
-
-首选方案是**新建 LePal 自有 Client 包**，只依赖已有公开 slot 和 Client 基础包；这样不引入外部包、patch 和额外 lockfile 修改。
-
-只有确认第三方 `@linxin666/dsh-client-ui-skill-explorer` 的许可证、维护状态和安全边界后，才采用“新增依赖 + Web roster 一行”的方案。两种方案都不改上游 skill 包源码。
-
-验收必须覆盖：插件页入口、无外部网络时的空态、卸载/重载、Desktop 与 Web 一致性和第三方许可证披露。
-
-### P1.3：LePal 模型服务与首启配置
-
-这一批必须等以下决策完成后再实现：
-
-- 网关正式 base URL、测试/生产地址分离方式。
-- API key 或设备凭据的签发、存储、轮换和撤销策略。
-- 可公开的模型 ID、上下文窗口、默认模型和 fallback。
-- 是否允许用户修改 base URL；如果允许，怎样避免 SSRF 和凭据误发。
-- 网关不可用时的错误提示和离线启动行为。
-
-实现优先采用新增 provider 包或新增 composition overlay，避免只改 `llm-pi-ai` 的共享默认配置。Welcome 的模型配置必须是可选路径：用户仍可进入工作区后在 Models 中配置。
-
-### P1.4：发布、签名与更新
-
-Windows 签名安装包和 macOS 签名/公证属于发布环境工作，不应混入产品功能提交。P1 只增加可复现的发布配置和验证清单：
-
-```sh
-pnpm run package:desktop:win:x64
-pnpm run package:desktop:mac:arm64
-pnpm run package:desktop:mac:x64
+```text
+lepal/p1-product-experience
 ```
 
-自动更新必须等 LePal 拥有自己的更新域名、签名密钥和回滚策略后单独立项；P1 不把上游 feed 重新打开。
+基线为 `lepal/p0-independent-brand` 的当前顶端。原因：
 
-## 明确不做
+- P1 依赖 P0 的 `ui-lepal-brand`、`lepal` CLI、一次性 Welcome 和 Web composition。
+- 从 upstream 直接开分支无法单独验证 P1。
+- 继续在 P0 分支开发会把产品功能和品牌底座混在同一审阅面。
 
-- 不修改 Python SDK/runtime；如果需要 Python 启动 LePal，另立新增适配包。
-- 不整体移植旧分支的 workflow 改写、WebDAV 上传和 CI 策略。
-- 不重写继承的 README、包 README 或 `docs/` 正文。
-- 不删除账号、Welcome、安装器或测试文件；继续用禁用入口和带原因 skip 保留。
+PR 先以 P0 分支为 base；P0 合并后再把 P1 PR 重定向到 master。P0 收到审阅修改时，先把 P1 rebase 到更新后的 P0，再继续 P1。P1 不 force-push 到 P0 分支。
 
-## 验收与交付顺序
+## P1-A：LePal feedback 包
 
-每批独立提交，建议顺序：
+新增：
 
-1. `feat(client): add LePal feedback entry`（P1.1）
-2. `feat(client): hide LePal-unsupported experimental bundles`（P1.1）
-3. `feat(skill): add LePal skill explorer`（P1.2，先定实现方式）
-4. `feat(llm): add LePal model provider`（P1.3，先定服务合同）
-5. `build(release): add Windows signed packaging`（P1.4）
-6. `docs(lepal): add P1 upgrade and support notes`
+```text
+packages/client/ui-lepal-feedback/
+```
 
-每批都要运行对应聚焦测试；最终批次再运行 `build:artifacts`、`build:check` 和文档门禁。P1 计划本身不产生可用功能，未完成的批次不得写成已交付。
+职责：
 
-## 待确认决策
+- 在 Settings 中贡献一个独立的 LePal feedback 行。
+- 点击后在系统浏览器打开配置的收集页。
+- 不重新启用账号菜单，不依赖 `ui-settings-account`。
+- 收集页 URL 作为显式配置；默认值在获得确认前不写死。
 
-1. P1.1 是否立即执行，还是与 Skill Explorer 一起评审？
-2. 反馈表单使用旧分支的 CMB 收集页，还是提供新地址？
-3. Skill Explorer 选择自研新增包，还是接受第三方依赖？
-4. 模型网关是否进入 P1；如果进入，请提供正式 base URL、凭据方式和模型清单。
-5. Windows 签名包是否与 P1 同批交付，还是单独发布批次？
+实现边界：
+
+- Client 包只负责入口、locale 和外部打开请求。
+- 不采集账号、设备或 Session 数据；如果将来需要上下文参数，先新增字段契约和隐私审查。
+- 新增 8 个 shipped locale 的文案和 package README。
+- 上游只增加 Web roster 一行、依赖和 `tsconfig.client` reference。
+
+验收：
+
+- Settings 显示 LePal feedback 行。
+- 无账号登录也能使用。
+- 点击只打开 HTTPS 收集页，不改变工作区状态。
+- 账号 UI 仍不存在。
+- 测试覆盖入口、locale、URL 校验和外部打开失败。
+
+## P1-B：隐藏不提供的实验 bundle
+
+修改范围：
+
+- `packages/util/official-bundles/src/plugin-manager.ts` 的 `HIDDEN_BUNDLES` 增加：
+  - `@deepseek-ai/dsh-experimental-badge-skill-bundle`
+  - `@deepseek-ai/dsh-deepseek-chat-import`
+- 更新对应测试。
+
+约束：
+
+- 只隐藏插件页条目，不删除包、不删除 locale、不改变安装能力。
+- 不批量改插件页排序或其他实验插件。
+
+验收：
+
+- LePal 插件页不再展示这两个 bundle。
+- 直接安装和已有 profile 不受影响。
+- 其他 hidden bundle 行为不变。
+
+## P1-C：自建 LePal Skill Explorer
+
+新增：
+
+```text
+packages/client/ui-lepal-skill-explorer/
+```
+
+包名：
+
+```text
+@deepseek-ai/dsh-client-ui-lepal-skill-explorer
+```
+
+### C1：包骨架与内置 skills
+
+- Host half 注册 `SkillProvider`，从包内 `skills/` 读取内置 skills。
+- 首批内置 `skill-creator`：指导模型按官方格式创建 `SKILL.md`、资源文件和触发描述。
+- 内置 skills 使用 `BUNDLED_SKILL_RANK`，显示为 bundled 来源；不写入用户 home。
+- 资源通过 package `files` 和 `exports` 随包发布。
+- 新增 package README、icon、locale 和 skill provider 测试。
+
+内置 skills 不做网络下载，不执行安装脚本。后续新增 skill 必须随包发布并经过相同测试。
+
+### C2：Skill Explorer UI
+
+参考 `@linxin666/dsh-client-ui-skill-explorer` 的信息架构，独立实现：
+
+- 侧边栏 Skill Center 行。
+- 中心页面签：Skills、Import、Create、Edit。
+- Skills 按来源分组：bundled、project、user、custom、runtime。
+- 搜索、来源筛选、启用/禁用筛选、分组折叠。
+- 行操作：启用/禁用、复制为草稿、编辑、移入 `.trash`。
+- Create/Edit 读取和写入官方 `SKILL.md` 格式。
+- Import 支持目录或 zip 时先评估新增依赖；如果 zip 引入大依赖，拆成 C3。
+- 所有用户可见文案进入 locale 字典。
+
+实现使用官方 Client slot/layout 服务，不新增核心 slot，不接管 DOM。注册失败只降级面板，不让 shell boot 失败。
+
+### C3：Host 文件操作与安全
+
+- 列表只返回元数据；读取正文、创建、编辑、删除分别有独立操作。
+- 所有写路由先重新扫描，确认 skill name 和 path 与展示身份一致；拒绝任意路径和同名 fallback。
+- 删除只移动到 `.trash`，不永久删除。
+- 路由默认 loopback-only，复用 Host 的认证、Host/Origin 和浏览器会话策略。
+- 不读取 `.env`、凭据、Session 或 skill 根之外的任意文件。
+- 新增 provider toggle 持久化时使用原子写；损坏文件降级为“未关闭任何 skill”。
+
+## 提交拆分
+
+1. `feat(client): add LePal feedback settings row`
+2. `feat(client): hide unsupported LePal bundle entries`
+3. `feat(skill): add LePal skill explorer package`
+4. `feat(skill): ship bundled skill-creator`
+5. `feat(skill): add explorer create, edit and trash operations`
+6. `feat(skill): add explorer import flow`
+7. `docs(lepal): document P1 support and skill management`
+
+每个提交带对应测试；C1 完成前不把 Skill Explorer 加入 Web roster，避免半成品出现在产品中。
+
+## 验收
+
+- `ui-lepal-feedback` 在 Settings 可见，账号 UI 仍隐藏。
+- 两个实验 bundle 在插件页隐藏，包本身仍存在。
+- Skill Explorer 在 Web 和 Desktop 显示同一侧栏入口和页面。
+- 内置 `skill-creator` 出现在 bundled 来源，模型和用户都能调用。
+- 创建、编辑、禁用、删除、导入只影响合法 skill 路径。
+- 无网络时面板和内置 skills 仍可用。
+- 新增包通过 Client i18n、Cordis config、package meta、依赖策略和 `test:gui`。
+- 兼容性检查：`build:artifacts`、`build:check`、文档门禁。
+
+## 暂不实施
+
+以下项目不进入本 P1 分支：
+
+- 私有模型网关、首启模型连接、模型目录。
+- macOS/Windows 正式签名、Windows 打包、发布 CI。
+- LePal 自有自动更新服务。
+- Python SDK/runtime 修改。
+- 整体移植旧 `le-pal-dev` 分支的 workflow 或 CI 策略。
+
+## 待确认
+
+1. LePal feedback 收集页使用哪个 URL；测试和生产是否需要两个配置。
+2. 首批内置 skills 除 `skill-creator` 外是否还要指定名称。
+3. Import 的 zip 支持是否必须在 C2，还是可以延后到 C3。
