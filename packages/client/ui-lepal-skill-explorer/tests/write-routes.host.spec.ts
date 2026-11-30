@@ -92,6 +92,10 @@ describe('LePal Skill Explorer write routes', () => {
       name: 'demo-skill', path, cwd, enabled: false,
     })).status).toBe(200)
     expect(await readFile(path, 'utf8')).toContain('disable-model-invocation: true')
+    const listed = await call(`/api/lepal-skill-explorer/list?cwd=${encodeURIComponent(cwd)}`, 'GET')
+    const row = (listed.body.groups as Array<{ skills: Array<{ name: string; modelInvocable: boolean; writable: boolean }> }>)
+      .flatMap(group => group.skills).find(skill => skill.name === 'demo-skill')
+    expect(row).toMatchObject({ modelInvocable: false, writable: true })
 
     const deleted = await call('/api/lepal-skill-explorer/delete', 'POST', { name: 'demo-skill', path })
     expect(deleted.status).toBe(200)

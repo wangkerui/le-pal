@@ -69,7 +69,15 @@ function rootsFor(cwd?: string): Root[] {
   return roots
 }
 
-function frontmatter(source: string): { name: string; description: string; whenToUse?: string } | undefined {
+interface ParsedFrontmatter {
+  readonly name: string
+  readonly description: string
+  readonly whenToUse?: string
+  readonly modelInvocable: boolean
+  readonly userInvocable: boolean
+}
+
+function frontmatter(source: string): ParsedFrontmatter | undefined {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/u.exec(source)
   if (match === null) return undefined
   let parsed: unknown
@@ -79,6 +87,8 @@ function frontmatter(source: string): { name: string; description: string; whenT
     name: parsed.name,
     description: parsed.description,
     ...(typeof parsed.whenToUse === 'string' ? { whenToUse: parsed.whenToUse } : {}),
+    modelInvocable: parsed['disable-model-invocation'] !== true,
+    userInvocable: parsed['user-invocable'] !== false,
   }
 }
 
@@ -100,8 +110,8 @@ async function scanRoot(root: Root): Promise<ExplorerSkill[]> {
         source: root.key,
         path,
         rank: root.rank,
-        modelInvocable: true,
-        userInvocable: true,
+        modelInvocable: parsed.modelInvocable,
+        userInvocable: parsed.userInvocable,
         writable: true,
       })
     } catch {
@@ -121,7 +131,7 @@ export async function collectSkills(skills: RegistryReader, cwd?: string): Promi
       name: skill.name,
       description: skill.description,
       ...(skill.whenToUse === undefined ? {} : { whenToUse: skill.whenToUse }),
-      ...(skill.provider === undefined ? {} : { provider: skill.provider }),
+      provider: skill.provider,
       source: skill.source,
       ...(skill.path === undefined ? {} : { path: skill.path }),
       rank,
@@ -134,7 +144,7 @@ export async function collectSkills(skills: RegistryReader, cwd?: string): Promi
   const scanned = (await Promise.all(roots.map(scanRoot))).flat()
   for (const skill of scanned) {
     const current = selected.get(skill.name)
-    if (current === undefined || skill.rank < current.rank) selected.set(skill.name, skill)
+    if (current === undefined || skill.rank <= current.rank) selected.set(skill.name, skill)
   }
   const grouped = new Map<string, ExplorerSkill[]>()
   for (const skill of selected.values()) {
