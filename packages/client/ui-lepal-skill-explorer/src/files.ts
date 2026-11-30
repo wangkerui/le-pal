@@ -78,6 +78,16 @@ export function parseSkillSource(source: string): SkillSource {
   return { frontmatter: parsed as Record<string, unknown>, body: source.slice(match[0].length) }
 }
 
+/** Remove a leading YAML frontmatter block from a body the editor may have carried over. */
+export function skillBody(source: string): string {
+  let body = source
+  while (true) {
+    const match = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/u.exec(body)
+    if (match === null) return body
+    body = body.slice(match[0].length)
+  }
+}
+
 /** Build a complete SKILL.md while preserving the panel's simple fields. */
 export function buildSource(input: {
   readonly name: string
@@ -97,7 +107,7 @@ export function buildSource(input: {
     ...(input.disabled === true ? ['disable-model-invocation: true'] : []),
     '---',
     '',
-    input.body.trim(),
+    skillBody(input.body).trim(),
     '',
   ]
   return lines.join('\n')
@@ -113,7 +123,7 @@ function buildUpdatedSource(existing: Record<string, unknown>, input: {
   const frontmatter: Record<string, unknown> = { ...existing, name: input.name, description: input.description }
   if (input.whenToUse?.trim()) frontmatter.whenToUse = input.whenToUse.trim()
   else delete frontmatter.whenToUse
-  return `---\n${stringifyYaml(frontmatter).trimEnd()}\n---\n\n${input.body.trim()}\n`
+  return `---\n${stringifyYaml(frontmatter).trimEnd()}\n---\n\n${skillBody(input.body).trim()}\n`
 }
 
 /** Create a new directory-bundle skill without replacing an existing one. */
@@ -157,7 +167,6 @@ export async function updateSkill(input: {
   assertName(input.name)
   const path = resolve(input.path)
   assertWritable(path, input.cwd)
-  if (basename(path) !== 'SKILL.md') throw new SkillFileError('not a SKILL.md path')
   const existing = parseSkillSource(await readFile(path, 'utf8'))
   await writeFileAtomic(path, buildUpdatedSource(existing.frontmatter, input), { mode: 0o644, dirMode: 0o755 })
   return path
@@ -180,7 +189,6 @@ export async function trashSkill(input: { readonly cwd: string; readonly path: s
 export async function setSkillEnabled(input: { readonly cwd: string; readonly path: string; readonly enabled: boolean }): Promise<string> {
   const path = resolve(input.path)
   assertWritable(path, input.cwd)
-  if (basename(path) !== 'SKILL.md') throw new SkillFileError('not a SKILL.md path')
   const source = await readFile(path, 'utf8')
   const match = /^---\r?\n([\s\S]*?)\r?\n---/u.exec(source)
   if (match === null) throw new SkillFileError('missing frontmatter')

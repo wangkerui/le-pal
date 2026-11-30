@@ -52,7 +52,7 @@ async function setup(): Promise<void> {
 }
 
 async function call(path: string, method: string, body?: unknown): Promise<{ status: number; body: Record<string, unknown> }> {
-  const route = routes.find(item => item.path === path)
+  const route = routes.find(item => item.path === path.split('?')[0])
   if (route === undefined) throw new Error(`route missing: ${path}`)
   const result = response()
   await route.handler(request(path, method, body), result.res)
@@ -79,6 +79,9 @@ describe('LePal Skill Explorer write routes', () => {
     expect(created.status).toBe(200)
     const path = String(created.body.path)
     expect(await readFile(path, 'utf8')).toContain('name: demo-skill')
+    const read = await call('/api/lepal-skill-explorer/read?name=demo-skill&cwd=' + encodeURIComponent(cwd), 'GET')
+    expect(String(read.body.content)).not.toContain('name: demo-skill')
+    expect(String(read.body.content)).toContain('# Demo')
 
     expect((await call('/api/lepal-skill-explorer/update', 'POST', {
       name: 'demo-skill', path, description: 'Second', content: '# Updated\n',
@@ -86,7 +89,7 @@ describe('LePal Skill Explorer write routes', () => {
     expect(await readFile(path, 'utf8')).toContain('description: Second')
 
     expect((await call('/api/lepal-skill-explorer/set-enabled', 'POST', {
-      name: 'demo-skill', path, enabled: false,
+      name: 'demo-skill', path, cwd, enabled: false,
     })).status).toBe(200)
     expect(await readFile(path, 'utf8')).toContain('disable-model-invocation: true')
 

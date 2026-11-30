@@ -11,7 +11,7 @@ import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import type { HostConnectionHandle } from '@deepseek-ai/dsh-client-connection'
 import type { Context } from '@deepseek-ai/cordis'
 import { collectSkills, readExplorerSkill } from './collect.ts'
-import { createSkill, importSkills, projectDirectory, setSkillEnabled, SkillFileError, skillRoots, trashSkill, updateSkill } from './files.ts'
+import { createSkill, importSkills, parseSkillSource, projectDirectory, setSkillEnabled, SkillFileError, skillRoots, trashSkill, updateSkill } from './files.ts'
 import {
   BUNDLED_SKILL_RANK,
   type SkillCandidate,
@@ -191,11 +191,18 @@ function bodyWorkspace(ctx: Context, body: Record<string, unknown>, root?: 'user
 }
 
 /** Verify that the client path is exactly the path a fresh scan resolved. */
-async function trustedSkill(ctx: Context, name: string, path: string, cwd?: string): Promise<void> {
-  const skill = await readExplorerSkill(ctx.skills, cwd, name)
-  if (skill === undefined || skill.path === undefined || skill.path !== path) {
-    throw new SkillFileError('skill path is no longer current')
+async function trustedSkill(ctx: Context, name: string, path: string, cwd?: string): Promise<string | undefined> {
+  const candidates = [cwd, ...workspaceChoices(ctx).map(workspace => workspace.path)]
+    .filter((value, index, all): value is string => value !== undefined && all.indexOf(value) === index)
+  if (cwd === undefined) {
+    const skill = await readExplorerSkill(ctx.skills, undefined, name)
+    if (skill?.path === path) return undefined
   }
+  for (const candidate of candidates) {
+    const skill = await readExplorerSkill(ctx.skills, candidate, name)
+    if (skill?.path === path) return candidate
+  }
+  throw new SkillFileError('skill path is no longer current')
 }
 
 /** Build the read-only route family used by the C2 panel. */
@@ -233,7 +240,7 @@ function routes(ctx: Context): WebRoute[] {
             name: skill.name,
             description: skill.description,
             ...(skill.whenToUse === undefined ? {} : { whenToUse: skill.whenToUse }),
-            content: await readFile(skill.path, 'utf8'),
+            content: parseSkillSource(await readFile(skill.path, 'utf8')).body,
             path: skill.path,
             modelInvocable: skill.modelInvocable,
             userInvocable: skill.userInvocable,
@@ -272,8 +279,8 @@ function routes(ctx: Context): WebRoute[] {
           const body = await jsonBody(req)
           const name = requiredField(body, 'name')
           const path = requiredField(body, 'path')
-          const cwd = bodyWorkspace(ctx, body)
-          await trustedSkill(ctx, name, path, cwd)
+          const requestedCwd = bodyWorkspace(ctx, body)
+          const cwd = await trustedSkill(ctx, name, path, requestedCwd)
           await updateSkill({
             cwd: cwd ?? process.cwd(), name, path,
             description: requiredField(body, 'description'),
@@ -293,8 +300,8 @@ function routes(ctx: Context): WebRoute[] {
           const body = await jsonBody(req)
           const name = requiredField(body, 'name')
           const path = requiredField(body, 'path')
-          const cwd = bodyWorkspace(ctx, body)
-          await trustedSkill(ctx, name, path, cwd)
+          const requestedCwd = bodyWorkspace(ctx, body)
+          const cwd = await trustedSkill(ctx, name, path, requestedCwd)
           const moved = await trashSkill({ cwd: cwd ?? process.cwd(), path })
           json(res, 200, { ok: true, moved })
         } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'delete failed' }) }
@@ -310,8 +317,8 @@ function routes(ctx: Context): WebRoute[] {
           const name = requiredField(body, 'name')
           const path = requiredField(body, 'path')
           if (typeof body.enabled !== 'boolean') throw new SkillFileError('enabled is required')
-          const cwd = bodyWorkspace(ctx, body)
-          await trustedSkill(ctx, name, path, cwd)
+          const requestedCwd = bodyWorkspace(ctx, body)
+          const cwd = await trustedSkill(ctx, name, path, requestedCwd)
           await setSkillEnabled({ cwd: cwd ?? process.cwd(), path, enabled: body.enabled })
           json(res, 200, { ok: true, enabled: body.enabled })
         } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'update failed' }) }
