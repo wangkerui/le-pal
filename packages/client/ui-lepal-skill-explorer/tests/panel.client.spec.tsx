@@ -25,15 +25,15 @@ it('lists grouped skills, filters by search, and reads a skill body', async () =
         cwd: '/workspace', complete: true, groups: [{
           key: 'bundled', title: 'bundled', skills: [{
             name: 'skill-creator', description: 'Create and improve skills', source: 'bundled', path: '/skills/skill-creator/SKILL.md',
-            modelInvocable: true, userInvocable: true,
+            modelInvocable: true, userInvocable: true, writable: false,
           }, {
             name: 'project-helper', description: 'Project helper', source: 'project', path: '/workspace/.dsh/skills/project-helper/SKILL.md',
-            modelInvocable: true, userInvocable: true,
+            modelInvocable: true, userInvocable: true, writable: false,
           }],
         }],
       })
     }
-    return Response.json({ name: 'skill-creator', description: 'Create and improve skills', path: '/skills/skill-creator/SKILL.md', content: '# Skill Creator\n\nBody' })
+    return Response.json({ name: 'skill-creator', description: 'Create and improve skills', path: '/skills/skill-creator/SKILL.md', content: '# Skill Creator\n\nBody', modelInvocable: true, userInvocable: true, writable: false })
   }))
 
   render(<SkillExplorerPanel t={t} />)

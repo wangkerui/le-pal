@@ -11,6 +11,7 @@ import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import type { HostConnectionHandle } from '@deepseek-ai/dsh-client-connection'
 import type { Context } from '@deepseek-ai/cordis'
 import { collectSkills, readExplorerSkill } from './collect.ts'
+import { createSkill, importSkills, setSkillEnabled, SkillFileError, trashSkill, updateSkill } from './files.ts'
 import {
   BUNDLED_SKILL_RANK,
   type SkillCandidate,
@@ -21,6 +22,11 @@ import {
 const PROVIDER_NAME = 'lepal-skill-creator'
 const LIST_PATH = '/api/lepal-skill-explorer/list'
 const READ_PATH = '/api/lepal-skill-explorer/read'
+const CREATE_PATH = '/api/lepal-skill-explorer/create'
+const UPDATE_PATH = '/api/lepal-skill-explorer/update'
+const DELETE_PATH = '/api/lepal-skill-explorer/delete'
+const ENABLE_PATH = '/api/lepal-skill-explorer/set-enabled'
+const IMPORT_PATH = '/api/lepal-skill-explorer/import'
 const SKILL_BODY_URL = new URL('../skills/skill-creator/SKILL.md', import.meta.url)
 const RESOURCE_BASE = {
   kind: 'directory',
@@ -83,6 +89,44 @@ function admitted(connection: HostConnectionHandle, req: IncomingMessage, res: S
   return false
 }
 
+
+/** Read one bounded JSON request body. */
+async function jsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for await (const chunk of req) {
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+    size += bytes.byteLength
+    if (size > 12 * 1024 * 1024) throw new SkillFileError('request body is too large')
+    chunks.push(bytes)
+  }
+  let value: unknown
+  try { value = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new SkillFileError('invalid JSON') }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new SkillFileError('invalid JSON object')
+  return value as Record<string, unknown>
+}
+
+function stringField(body: Record<string, unknown>, name: string, optional = false): string | undefined {
+  const value = body[name]
+  if (value === undefined && optional) return undefined
+  if (typeof value !== 'string') throw new SkillFileError(`${name} is required`)
+  return value
+}
+
+function requiredField(body: Record<string, unknown>, name: string): string {
+  const value = stringField(body, name)
+  if (value === undefined) throw new SkillFileError(`${name} is required`)
+  return value
+}
+
+/** Verify that the client path is exactly the path a fresh scan resolved. */
+async function trustedSkill(ctx: Context, name: string, path: string): Promise<void> {
+  const skill = await readExplorerSkill(ctx.skills, process.cwd(), name)
+  if (skill === undefined || skill.path === undefined || skill.path !== path) {
+    throw new SkillFileError('skill path is no longer current')
+  }
+}
+
 /** Build the read-only route family used by the C2 panel. */
 function routes(ctx: Context): WebRoute[] {
   return [
@@ -114,13 +158,104 @@ function routes(ctx: Context): WebRoute[] {
           ...(skill.whenToUse === undefined ? {} : { whenToUse: skill.whenToUse }),
           content: await readFile(skill.path, 'utf8'),
           path: skill.path,
+          modelInvocable: skill.modelInvocable,
+          userInvocable: skill.userInvocable,
+          writable: skill.writable,
         })
+      },
+    },
+    {
+      kind: 'exact', path: CREATE_PATH,
+      handler: async (req, res) => {
+        if (!admitted(ctx.connection, req, res)) return
+        if (req.method !== 'POST') { res.writeHead(405).end(); return }
+        try {
+          const body = await jsonBody(req)
+          const path = await createSkill({
+            root: (stringField(body, 'root') ?? 'user') as 'user' | 'project',
+            cwd: process.cwd(),
+            name: requiredField(body, 'name'),
+            description: requiredField(body, 'description'),
+            whenToUse: stringField(body, 'whenToUse', true),
+            body: requiredField(body, 'content'),
+          })
+          json(res, 200, { ok: true, path })
+        } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'create failed' }) }
+      },
+    },
+    {
+      kind: 'exact', path: UPDATE_PATH,
+      handler: async (req, res) => {
+        if (!admitted(ctx.connection, req, res)) return
+        if (req.method !== 'POST') { res.writeHead(405).end(); return }
+        try {
+          const body = await jsonBody(req)
+          const name = requiredField(body, 'name')
+          const path = requiredField(body, 'path')
+          await trustedSkill(ctx, name, path)
+          await updateSkill({
+            cwd: process.cwd(), name, path,
+            description: requiredField(body, 'description'),
+            whenToUse: stringField(body, 'whenToUse', true),
+            body: requiredField(body, 'content'),
+          })
+          json(res, 200, { ok: true, path })
+        } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'update failed' }) }
+      },
+    },
+    {
+      kind: 'exact', path: DELETE_PATH,
+      handler: async (req, res) => {
+        if (!admitted(ctx.connection, req, res)) return
+        if (req.method !== 'POST') { res.writeHead(405).end(); return }
+        try {
+          const body = await jsonBody(req)
+          const name = requiredField(body, 'name')
+          const path = requiredField(body, 'path')
+          await trustedSkill(ctx, name, path)
+          const moved = await trashSkill({ cwd: process.cwd(), path })
+          json(res, 200, { ok: true, moved })
+        } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'delete failed' }) }
+      },
+    },
+    {
+      kind: 'exact', path: ENABLE_PATH,
+      handler: async (req, res) => {
+        if (!admitted(ctx.connection, req, res)) return
+        if (req.method !== 'POST') { res.writeHead(405).end(); return }
+        try {
+          const body = await jsonBody(req)
+          const name = requiredField(body, 'name')
+          const path = requiredField(body, 'path')
+          if (typeof body.enabled !== 'boolean') throw new SkillFileError('enabled is required')
+          await trustedSkill(ctx, name, path)
+          await setSkillEnabled({ cwd: process.cwd(), path, enabled: body.enabled })
+          json(res, 200, { ok: true, enabled: body.enabled })
+        } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'update failed' }) }
+      },
+    },
+    {
+      kind: 'exact', path: IMPORT_PATH,
+      handler: async (req, res) => {
+        if (!admitted(ctx.connection, req, res)) return
+        if (req.method !== 'POST') { res.writeHead(405).end(); return }
+        try {
+          const body = await jsonBody(req)
+          const result = await importSkills({
+            root: (stringField(body, 'root') ?? 'user') as 'user' | 'project',
+            cwd: process.cwd(),
+            archive: stringField(body, 'archive', true),
+            files: typeof body.files === 'object' && body.files !== null && !Array.isArray(body.files)
+              ? body.files as Record<string, string> : undefined,
+          })
+          json(res, 200, { ok: true, ...result })
+        } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'import failed' }) }
       },
     },
   ]
 }
 
-/** Register the bundled skill and the read-only Skill Explorer routes. */
+/** Register the bundled skill and the Skill Explorer routes. */
 export function apply(ctx: Context): void {
   ctx.skills.registerProvider(() => provider)
   ctx.inject(['webServer', 'connection'], (scope) => {

@@ -1,0 +1,120 @@
+/** Write routes enforce admitted requests, fresh scan paths, and non-destructive imports. */
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Context } from '@deepseek-ai/cordis'
+import SkillRegistry from '@deepseek-ai/dsh-skill'
+import { zipSync } from 'fflate'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import * as SkillExplorer from '../src/index.ts'
+
+interface CapturedRoute {
+  path: string
+  handler(req: IncomingMessage, res: ServerResponse): void | Promise<void>
+}
+
+let cwd = ''
+let previous = ''
+let ctx: Context
+let routes: CapturedRoute[]
+
+function response(): { res: ServerResponse; body(): string; status(): number } {
+  let body = ''
+  let status = 0
+  const res = {
+    writeHead(value: number) { status = value; return res },
+    end(value?: string) { body = value ?? ''; return res },
+  } as unknown as ServerResponse
+  return { res, body: () => body, status: () => status }
+}
+
+function request(path: string, method: string, body?: unknown): IncomingMessage {
+  const bytes = body === undefined ? undefined : Buffer.from(JSON.stringify(body))
+  return {
+    method,
+    url: path,
+    headers: {},
+    async *[Symbol.asyncIterator]() { if (bytes !== undefined) yield bytes },
+  } as IncomingMessage
+}
+
+async function setup(): Promise<void> {
+  ctx = new Context()
+  await ctx.plugin(SkillRegistry)
+  routes = []
+  ctx.provide('webServer', {
+    register: (route: CapturedRoute) => { routes.push(route); return () => {} },
+  } as never)
+  ctx.provide('connection', { admit: () => ({ peer: {} }) } as never)
+  await ctx.plugin(SkillExplorer)
+}
+
+async function call(path: string, method: string, body?: unknown): Promise<{ status: number; body: Record<string, unknown> }> {
+  const route = routes.find(item => item.path === path)
+  if (route === undefined) throw new Error(`route missing: ${path}`)
+  const result = response()
+  await route.handler(request(path, method, body), result.res)
+  return { status: result.status(), body: JSON.parse(result.body()) as Record<string, unknown> }
+}
+
+beforeEach(async () => {
+  previous = process.cwd()
+  cwd = await mkdtemp(join(tmpdir(), 'lepal-skill-routes-'))
+  process.chdir(cwd)
+  await setup()
+})
+
+afterEach(async () => {
+  process.chdir(previous)
+  await rm(cwd, { recursive: true, force: true })
+})
+
+describe('LePal Skill Explorer write routes', () => {
+  it('creates, edits, toggles, and trashes a project skill', async () => {
+    const created = await call('/api/lepal-skill-explorer/create', 'POST', {
+      root: 'project', name: 'demo-skill', description: 'First', content: '# Demo\n',
+    })
+    expect(created.status).toBe(200)
+    const path = String(created.body.path)
+    expect(await readFile(path, 'utf8')).toContain('name: demo-skill')
+
+    expect((await call('/api/lepal-skill-explorer/update', 'POST', {
+      name: 'demo-skill', path, description: 'Second', content: '# Updated\n',
+    })).status).toBe(200)
+    expect(await readFile(path, 'utf8')).toContain('description: "Second"')
+
+    expect((await call('/api/lepal-skill-explorer/set-enabled', 'POST', {
+      name: 'demo-skill', path, enabled: false,
+    })).status).toBe(200)
+    expect(await readFile(path, 'utf8')).toContain('disable-model-invocation: true')
+
+    const deleted = await call('/api/lepal-skill-explorer/delete', 'POST', { name: 'demo-skill', path })
+    expect(deleted.status).toBe(200)
+    expect(await readdir(join(cwd, '.dsh', 'skills', '.trash'))).toHaveLength(1)
+    expect((await call('/api/lepal-skill-explorer/list', 'GET')).body).toMatchObject({ groups: expect.any(Array) })
+  })
+
+  it('rejects a path that no fresh scan resolves', async () => {
+    const result = await call('/api/lepal-skill-explorer/update', 'POST', {
+      name: 'missing', path: join(cwd, '.dsh', 'skills', 'missing', 'SKILL.md'), description: 'x', content: '# x\n',
+    })
+    expect(result.status).toBe(400)
+  })
+
+  it('rejects a zip entry that escapes the target root', async () => {
+    const archive = Buffer.from(zipSync({ '../escape/SKILL.md': new TextEncoder().encode('---\nname: escape\ndescription: x\n---\n') })).toString('base64')
+    const result = await call('/api/lepal-skill-explorer/import', 'POST', { root: 'project', archive })
+    expect(result.status).toBe(400)
+  })
+
+  it('imports a zip once and reports a duplicate on the second attempt', async () => {
+    const source = '---\nname: imported-skill\ndescription: Imported\n---\n\n# Imported\n'
+    const archive = Buffer.from(zipSync({ 'imported-skill/SKILL.md': new TextEncoder().encode(source) })).toString('base64')
+    expect((await call('/api/lepal-skill-explorer/import', 'POST', { root: 'project', archive })).body)
+      .toMatchObject({ imported: 1, skipped: 0 })
+    expect((await call('/api/lepal-skill-explorer/import', 'POST', { root: 'project', archive })).body)
+      .toMatchObject({ imported: 0, skipped: 1 })
+    expect(await readFile(join(cwd, '.dsh', 'skills', 'imported-skill', 'SKILL.md'), 'utf8')).toContain('# Imported')
+  })
+})

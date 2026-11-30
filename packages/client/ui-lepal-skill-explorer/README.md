@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package owns the LePal Skill Explorer host half, the bundled skills it ships, and the read-only browser panel. It registers `skill-creator` through `ctx.skills`, serves grouped skill metadata and bodies over authenticated read-only routes, and mounts a Skills list with search and detail view in LePal Web and Desktop.
+This package owns the LePal Skill Explorer host half, the bundled skills it ships, and the browser panel. It registers `skill-creator` through `ctx.skills`, serves grouped metadata and guarded file operations over authenticated routes, and mounts Skills, Create, Edit, and Import tabs in LePal Web and Desktop.
 
 ## Table of Contents
 
@@ -43,7 +43,7 @@ The package has no configuration fields.
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The host half registers a `SkillProvider` at `BUNDLED_SKILL_RANK`. It reads `skills/skill-creator/SKILL.md`, removes the YAML frontmatter, and exposes the body as the `skill-creator` definition. The file and its Apache-2.0 license and NOTICE are shipped under `skills/`. Two exact Web routes list grouped skills and read one trusted path; both pass through Connection admission. The browser half registers the sidebar row and the keyed center page, then renders the grouped list and selected body. Write operations remain in C3.
+The host half registers a `SkillProvider` at `BUNDLED_SKILL_RANK`. It reads `skills/skill-creator/SKILL.md`, removes the YAML frontmatter, and exposes the body as the `skill-creator` definition. The file and its Apache-2.0 license and NOTICE are shipped under `skills/`. Exact Web routes list, read, create, update, enable, trash, and import skills; every route passes through Connection admission, and writes re-resolve the scanned path. Zip import is the default; the directory picker is packed into the same archive in the browser. The browser half registers the sidebar row, keyed center page, and the four tabs.
 
 </details>
 
@@ -74,8 +74,9 @@ The `skill-creator` name and description enter the skill catalog whenever the pa
 
 The C2 package is intentionally read-only; these are staged constraints, not hidden behavior.
 
-- **Read-only panel** — create, edit, import, and trash routes arrive in P1-C3.
+- **Provider-owned skills are read-only** — bundled and provider-file entries do not offer edit, delete, or enable controls.
 - **Registry plus local roots** — the list merges the Host registry with project and user skill roots; custom provider roots use the registry path only.
+- **Import is create-only** — existing names are skipped; the UI reports the reason and never overwrites.
 - **Only one bundled skill** — `skill-reviewer` is added after the creator content is reviewed.
 - **Python helpers are optional** — `package_skill.py` and `aggregate_benchmark.py` use only the Python standard library; the skill still works without Python.
 - **Apache-2.0 asset** — `skills/skill-creator` remains under its upstream license; the package itself is MIT.

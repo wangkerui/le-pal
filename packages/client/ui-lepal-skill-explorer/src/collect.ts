@@ -17,6 +17,7 @@ export interface ExplorerSkill {
   readonly rank: number
   readonly modelInvocable: boolean
   readonly userInvocable: boolean
+  readonly writable: boolean
 }
 
 /** One source group. */
@@ -93,6 +94,7 @@ async function scanRoot(root: Root): Promise<ExplorerSkill[]> {
         rank: root.rank,
         modelInvocable: true,
         userInvocable: true,
+        writable: true,
       })
     } catch {
       // One unreadable skill must not hide the rest of the root.
@@ -117,6 +119,7 @@ export async function collectSkills(skills: RegistryReader, cwd: string): Promis
       rank,
       modelInvocable: skill.invocation.modelInvocable,
       userInvocable: skill.invocation.userInvocable,
+      writable: false,
     })
   }
   const roots = rootsFor(cwd)

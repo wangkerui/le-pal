@@ -58,7 +58,9 @@
     "react-dom": "^18.2.0"
   },
   "dependencies": {
+    "@deepseek-ai/dsh-atomic-write": "workspace:*",
     "@deepseek-ai/dsh-skill": "workspace:*",
+    "fflate": "^0.8.3",
     "yaml": "^2.9.0"
   },
   "files": [
