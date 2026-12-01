@@ -12,7 +12,7 @@ P1 只做三项：
 
 ## 当前实施状态
 
-P1-A 已加入 `packages/client/ui-lepal-feedback`，在侧栏底部 Settings 旁提供“意见反馈”入口并直接打开默认 HTTPS 收集页。P1-C1 已加入 `packages/client/ui-lepal-skill-explorer` 的包骨架、Host `SkillProvider`、Apache-2.0 归属文件和适配后的 `skill-creator`。P1-C2 已加入列表/详情 Host 路由、项目与用户 skill 扫描、侧栏入口和 Skills 面板。P1-C3 已加入 create、update、enable、trash、zip/目录导入、Workspace 切换与真实路径显示；`skill-reviewer` 已作为第二个 bundled skill 接入。
+P1-A 已加入 `packages/client/ui-lepal-feedback`，在侧栏底部 Settings 旁提供“意见反馈”入口并直接打开默认 HTTPS 收集页。P1-C1 已加入 `packages/client/ui-lepal-skill-explorer` 的包骨架、Host `SkillProvider`、Apache-2.0 归属文件和适配后的 `skill-creator`。P1-C2 已加入列表/详情 Host 路由、项目与用户 skill 扫描、侧栏入口和 Skills 面板。P1-C3 已加入 create、update、enable、trash、zip 导出、zip/目录导入、Workspace 切换与真实路径显示；`skill-reviewer` 已作为第二个 bundled skill 接入。
 
 ## 上游合并原则
 

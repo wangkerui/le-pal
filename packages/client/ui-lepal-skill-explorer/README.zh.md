@@ -43,7 +43,7 @@ LePal 的正式组合会挂载本包，无需配置。
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 
-Host 半边在 `BUNDLED_SKILL_RANK` 注册 `SkillProvider`。它读取内置的 `skill-creator` 和 `skill-reviewer` 指令，移除 YAML frontmatter，并暴露两个 skill 定义。文件及其 Apache-2.0 许可证和 NOTICE 随 `skills/` 发布。精确 Web 路由负责列出、读取、创建、更新、启用、移入 `.trash` 和导入 skill；所有路由都经过 Connection 准入，写操作重新解析扫描路径。默认导入 zip；目录选择在浏览器中打包成同一归档。浏览器半边注册侧栏行、带 key 的中心页和四个页面签。
+Host 半边在 `BUNDLED_SKILL_RANK` 注册 `SkillProvider`。它读取内置的 `skill-creator` 和 `skill-reviewer` 指令，移除 YAML frontmatter，并暴露两个 skill 定义。文件及其 Apache-2.0 许可证和 NOTICE 随 `skills/` 发布。精确 Web 路由负责列出、读取、创建、更新、启用、导出、移入 `.trash` 和导入 skill；所有路由都经过 Connection 准入，写操作重新解析扫描路径。默认导入 zip；目录选择在浏览器中打包成同一归档。浏览器半边注册侧栏行、带 key 的中心页和四个页面签。
 
 </details>
 

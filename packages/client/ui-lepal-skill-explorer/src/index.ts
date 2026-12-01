@@ -11,7 +11,7 @@ import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import type { HostConnectionHandle } from '@deepseek-ai/dsh-client-connection'
 import type { Context } from '@deepseek-ai/cordis'
 import { collectSkills, readExplorerSkill } from './collect.ts'
-import { createSkill, importSkills, parseSkillSource, projectDirectory, setSkillEnabled, SkillFileError, skillRoots, trashSkill, updateSkill } from './files.ts'
+import { createSkill, exportSkillArchive, importSkills, parseSkillSource, projectDirectory, setSkillEnabled, SkillFileError, skillRoots, trashSkill, updateSkill } from './files.ts'
 import {
   BUNDLED_SKILL_RANK,
   type SkillCandidate,
@@ -22,6 +22,7 @@ import {
 const CREATOR_PROVIDER = 'lepal-skill-creator'
 const LIST_PATH = '/api/lepal-skill-explorer/list'
 const READ_PATH = '/api/lepal-skill-explorer/read'
+const EXPORT_PATH = '/api/lepal-skill-explorer/export'
 const CREATE_PATH = '/api/lepal-skill-explorer/create'
 const UPDATE_PATH = '/api/lepal-skill-explorer/update'
 const DELETE_PATH = '/api/lepal-skill-explorer/delete'
@@ -208,6 +209,30 @@ async function trustedSkill(ctx: Context, name: string, path: string, cwd?: stri
 /** Build the read-only route family used by the C2 panel. */
 function routes(ctx: Context): WebRoute[] {
   return [
+    {
+      kind: 'exact',
+      path: EXPORT_PATH,
+      handler: async (req, res) => {
+        if (!admitted(ctx.connection, req, res)) return
+        if (req.method !== 'GET') { res.writeHead(405).end(); return }
+        try {
+          const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+          const name = url.searchParams.get('name')
+          if (name === null) { json(res, 400, { error: 'name is required' }); return }
+          const skill = await readExplorerSkill(ctx.skills, workspacePath(ctx, url.searchParams.get('cwd')), name)
+          if (skill === undefined) { json(res, 404, { error: 'skill not found' }); return }
+          if (skill.path === undefined) { json(res, 404, { error: 'skill has no local file' }); return }
+          const archive = await exportSkillArchive({ name: skill.name, path: skill.path })
+          res.writeHead(200, {
+            'content-type': 'application/zip',
+            'content-disposition': `attachment; filename="${skill.name}.zip"`,
+            'content-length': String(archive.byteLength),
+            'cache-control': 'no-store',
+          })
+          res.end(Buffer.from(archive))
+        } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'export failed' }) }
+      },
+    },
     {
       kind: 'exact',
       path: LIST_PATH,

@@ -43,7 +43,7 @@ The package has no configuration fields.
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The host half registers a `SkillProvider` at `BUNDLED_SKILL_RANK`. It reads the bundled `skill-creator` and `skill-reviewer` instructions, removes the YAML frontmatter, and exposes both definitions. The file and its Apache-2.0 license and NOTICE are shipped under `skills/`. Exact Web routes list, read, create, update, enable, trash, and import skills; every route passes through Connection admission, and writes re-resolve the scanned path. Zip import is the default; the directory picker is packed into the same archive in the browser. The browser half registers the sidebar row, keyed center page, and the four tabs.
+The host half registers a `SkillProvider` at `BUNDLED_SKILL_RANK`. It reads the bundled `skill-creator` and `skill-reviewer` instructions, removes the YAML frontmatter, and exposes both definitions. The file and its Apache-2.0 license and NOTICE are shipped under `skills/`. Exact Web routes list, read, create, update, enable, export, trash, and import skills; every route passes through Connection admission, and writes re-resolve the scanned path. Zip import is the default; the directory picker is packed into the same archive in the browser. The browser half registers the sidebar row, keyed center page, and the four tabs.
 
 </details>
 

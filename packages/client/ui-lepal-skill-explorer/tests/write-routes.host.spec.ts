@@ -1,11 +1,11 @@
 /** Write routes enforce admitted requests, fresh scan paths, and non-destructive imports. */
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import SkillRegistry from '@deepseek-ai/dsh-skill'
-import { zipSync } from 'fflate'
+import { unzipSync, zipSync } from 'fflate'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import * as SkillExplorer from '../src/index.ts'
 
@@ -59,6 +59,19 @@ async function call(path: string, method: string, body?: unknown): Promise<{ sta
   return { status: result.status(), body: JSON.parse(result.body()) as Record<string, unknown> }
 }
 
+async function callBinary(path: string): Promise<{ status: number; body: Buffer }> {
+  const route = routes.find(item => item.path === path.split('?')[0])
+  if (route === undefined) throw new Error(`route missing: ${path}`)
+  let body = Buffer.alloc(0)
+  let status = 0
+  const res = {
+    writeHead(value: number) { status = value; return res },
+    end(value?: string | Uint8Array) { body = Buffer.from(value ?? ''); return res },
+  } as unknown as ServerResponse
+  await route.handler(request(path, 'GET'), res)
+  return { status, body }
+}
+
 beforeEach(async () => {
   previous = process.cwd()
   cwd = await mkdtemp(join(tmpdir(), 'lepal-skill-routes-'))
@@ -82,6 +95,12 @@ describe('LePal Skill Explorer write routes', () => {
     const read = await call('/api/lepal-skill-explorer/read?name=demo-skill&cwd=' + encodeURIComponent(cwd), 'GET')
     expect(String(read.body.content)).not.toContain('name: demo-skill')
     expect(String(read.body.content)).toContain('# Demo')
+    await writeFile(join(cwd, '.dsh', 'skills', 'demo-skill', 'helper.txt'), 'helper')
+    const exported = await callBinary(`/api/lepal-skill-explorer/export?name=demo-skill&cwd=${encodeURIComponent(cwd)}`)
+    expect(exported.status).toBe(200)
+    const archive = unzipSync(new Uint8Array(exported.body))
+    expect(new TextDecoder().decode(archive['demo-skill/SKILL.md'])).toContain('# Demo')
+    expect(new TextDecoder().decode(archive['demo-skill/helper.txt'])).toBe('helper')
 
     expect((await call('/api/lepal-skill-explorer/update', 'POST', {
       name: 'demo-skill', path, description: 'Second', content: '# Updated\n',

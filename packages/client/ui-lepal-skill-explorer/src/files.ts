@@ -1,11 +1,11 @@
 /** Guarded skill file operations used by the Skill Explorer write routes. */
 
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, rename, rm } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
-import { unzipSync } from 'fflate'
+import { unzipSync, zipSync } from 'fflate'
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
 
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
@@ -204,6 +204,50 @@ export interface ImportOutcome {
   readonly name: string
   readonly status: 'imported' | 'skipped'
   readonly reason?: string
+}
+
+/**
+ * Pack one trusted skill into a zip. Directory bundles keep their resource
+ * files under `<name>/`; a flat Markdown skill becomes `<name>/SKILL.md`.
+ * @param input - trusted scanned name and path.
+ * @returns zip bytes, or an error when the bundle is too large.
+ */
+export async function exportSkillArchive(input: { readonly name: string; readonly path: string }): Promise<Uint8Array> {
+  assertName(input.name)
+  const path = resolve(input.path)
+  const info = await stat(path)
+  const files: Record<string, Uint8Array> = {}
+  let total = 0
+  let count = 0
+  const add = async (file: string, relativePath: string): Promise<void> => {
+    const bytes = await readFile(file)
+    total += bytes.byteLength
+    count += 1
+    if (total > MAX_UNPACKED_BYTES) throw new SkillFileError('skill is too large to export')
+    if (count > MAX_ENTRIES) throw new SkillFileError('skill has too many files to export')
+    files[`${input.name}/${relativePath}`] = bytes
+  }
+  const walk = async (directory: string, relativeDirectory: string): Promise<void> => {
+    const entries = await readdir(directory, { withFileTypes: true })
+    for (const entry of entries) {
+      if (entry.isSymbolicLink()) continue
+      const file = join(directory, entry.name)
+      const relativePath = relativeDirectory === '' ? entry.name : `${relativeDirectory}/${entry.name}`
+      if (entry.isDirectory()) await walk(file, relativePath)
+      else if (entry.isFile()) await add(file, relativePath)
+    }
+  }
+  const bundle = info.isDirectory() ? path : basename(path) === 'SKILL.md' ? dirname(path) : undefined
+  if (bundle === undefined) {
+    await add(path, 'SKILL.md')
+  } else {
+    const entries = await readdir(bundle, { withFileTypes: true })
+    if (!entries.some(entry => entry.isFile() && entry.name === 'SKILL.md')) {
+      throw new SkillFileError('skill has no SKILL.md')
+    }
+    await walk(bundle, '')
+  }
+  return zipSync(files, { level: 6 })
 }
 
 /** Decode one base64 zip and import every valid skill directory without overwrite. */

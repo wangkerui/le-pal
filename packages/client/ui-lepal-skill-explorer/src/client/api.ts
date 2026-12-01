@@ -156,3 +156,25 @@ export function bytesToBase64(bytes: Uint8Array): string {
   }
   return btoa(binary)
 }
+
+/** Download one scanned skill as a zip through the browser. */
+export async function downloadSkill(name: string, cwd?: string): Promise<void> {
+  const query = new URLSearchParams({ name })
+  if (cwd !== undefined) query.set('cwd', cwd)
+  const response = await fetch(`api/lepal-skill-explorer/export?${query.toString()}`, {
+    headers: { accept: 'application/zip' },
+  })
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => undefined)
+    const message = typeof body === 'object' && body !== null && typeof (body as { error?: unknown }).error === 'string'
+      ? (body as { error: string }).error
+      : String(response.status)
+    throw new Error(message)
+  }
+  const url = URL.createObjectURL(await response.blob())
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = `${name}.zip`
+  anchor.click()
+  setTimeout(() => { URL.revokeObjectURL(url) }, 0)
+}

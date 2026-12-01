@@ -1,7 +1,7 @@
 /** Grouped skill list with search, facets, collapsible sources, and row actions. */
 import { useEffect, useRef, useState } from 'react'
 import {
-  listSkills, removeSkill, setSkillEnabled,
+  downloadSkill, listSkills, removeSkill, setSkillEnabled,
   type SkillEntry, type SkillGroup, type SkillList,
 } from './api.ts'
 import type { SkillExplorerKey } from './locales.ts'
@@ -80,6 +80,21 @@ function SkillRow({ skill, t, cwd, onChanged, onEdit }: {
     }
   }
 
+  const download = async (): Promise<void> => {
+    if (path === undefined || guard.current) return
+    guard.current = true
+    setBusy(true)
+    setError('')
+    try {
+      await downloadSkill(skill.name, cwd)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t('list.exportFailed'))
+    } finally {
+      guard.current = false
+      setBusy(false)
+    }
+  }
+
   const marks: string[] = []
   if (skill.modelInvocable) marks.push(t('list.mark.model'))
   if (skill.userInvocable) marks.push(t('list.mark.user'))
@@ -96,6 +111,8 @@ function SkillRow({ skill, t, cwd, onChanged, onEdit }: {
         onClick={() => { void toggle() }}>
         <span className={css.switchTrack}><span className={css.switchThumb} /></span>
       </button> : null}
+      {path === undefined ? null : <button type="button" className={css.linkButton} disabled={busy}
+        onClick={() => { void download() }}>{t('action.export')}</button>}
       {skill.writable && path !== undefined ? <button type="button" className={css.linkButton} disabled={busy}
         onClick={() => { onEdit(skill) }}>{t('action.edit')}</button> : null}
       {skill.writable && path !== undefined ? <button type="button" className={`${css.linkButton} ${css.dangerLink}`}
