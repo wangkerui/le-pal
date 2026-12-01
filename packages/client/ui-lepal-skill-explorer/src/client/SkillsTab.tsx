@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   downloadSkill, listSkills, removeSkill, setSkillEnabled,
-  type SkillEntry, type SkillGroup, type SkillList,
+  type SkillEntry, type SkillGroup, type SkillList, type WorkspaceItem,
 } from './api.ts'
 import type { SkillExplorerKey } from './locales.ts'
 import css from './panel.module.css'
@@ -14,10 +14,19 @@ type Mark = 'readonly'
 interface Props {
   readonly t: Translate
   readonly cwd?: string | undefined
+  readonly all: boolean
+  readonly workspaces: readonly WorkspaceItem[]
   readonly onEdit: (skill: SkillEntry) => void
   readonly onImport: () => void
   readonly onWorkspace: (workspace: string) => void
   readonly onLoaded: (list: SkillList) => void
+}
+
+/** Prefer the localized source name; a composed Workspace group keeps its host title. */
+function groupTitle(group: SkillGroup, t: Translate): string {
+  const key = `panel.group.${group.key}` as SkillExplorerKey
+  const localized = t(key)
+  return localized === key ? group.title : localized
 }
 
 /** A row's read-only marker: provider-owned or bundled entries cannot be edited here. */
@@ -129,7 +138,7 @@ function SkillRow({ skill, t, cwd, onChanged, onEdit }: {
 }
 
 /** The skills tab body. */
-export function SkillsTab({ t, cwd, onEdit, onImport, onWorkspace, onLoaded }: Props) {
+export function SkillsTab({ t, cwd, all, workspaces, onEdit, onImport, onWorkspace, onLoaded }: Props) {
   const [list, setList] = useState<SkillList>()
   const [query, setQuery] = useState('')
   const [levels, setLevels] = useState<readonly string[]>([])
@@ -145,7 +154,9 @@ export function SkillsTab({ t, cwd, onEdit, onImport, onWorkspace, onLoaded }: P
     const current = ++sequence.current
     setLoading(true)
     try {
-      const next = await listSkills(cwd)
+      const next = all
+        ? await allWorkspaces()
+        : await listSkills(cwd)
       if (current !== sequence.current) return
       setList(next)
       onLoaded(next)
@@ -157,7 +168,31 @@ export function SkillsTab({ t, cwd, onEdit, onImport, onWorkspace, onLoaded }: P
     }
   }
 
-  useEffect(() => { void load() }, [cwd])
+  const allWorkspaces = async (): Promise<SkillList> => {
+    if (workspaces.length === 0) throw new Error(t('filter.workspace.empty'))
+    const lists = await Promise.all(workspaces.map(workspace => listSkills(workspace.path)))
+    const first = lists[0]
+    if (first === undefined) throw new Error(t('filter.workspace.empty'))
+    const projectKeys = new Set(['project-dsh', 'project-agents'])
+    const groups: SkillGroup[] = first.groups.filter(group => !projectKeys.has(group.key))
+    for (const workspace of workspaces) {
+      const list = lists[workspaces.indexOf(workspace)]
+      if (list === undefined) continue
+      for (const group of list.groups.filter(entry => projectKeys.has(entry.key))) {
+        groups.push({
+          ...group,
+          key: `${group.key}:${workspace.path}`,
+          title: `${workspace.title} — ${workspace.path}`,
+          hint: workspace.path,
+          skills: group.skills.map(skill => ({ ...skill, workspacePath: workspace.path, workspaceName: workspace.title })),
+        })
+      }
+    }
+    return { ...first, cwd: 'all', groups }
+  }
+
+  const workspaceKey = workspaces.map(workspace => `${workspace.path}\u0000${workspace.title}`).join('\n')
+  useEffect(() => { void load() }, [cwd, all, workspaceKey])
 
   const sourceSelected = (key: string): boolean => levels.length === 0 || levels.includes(key)
   const sourceHasSkills = (group: SkillGroup): boolean => group.skills.some((skill) => {
@@ -209,8 +244,9 @@ export function SkillsTab({ t, cwd, onEdit, onImport, onWorkspace, onLoaded }: P
         aria-label={t('panel.search')} placeholder={t('panel.search')} onChange={(event) => { setQuery(event.target.value) }}
         onKeyDown={(event) => { if (event.key === 'Escape') setQuery('') }} />
       {(list?.workspaces.length ?? 0) > 0 ? <select className={css.workspaceSelect}
-        aria-label={t('filter.workspace')} value={cwd ?? ''}
+        aria-label={t('filter.workspace')} value={all ? 'all' : (cwd ?? '')}
         onChange={(event) => { onWorkspace(event.target.value) }}>
+        <option value="all">{t('filter.workspaceAll')}</option>
         {(list?.workspaces ?? []).map(workspace => <option key={workspace.path} value={workspace.path}>
           {workspace.title} — {workspace.path}
         </option>)}
@@ -229,7 +265,7 @@ export function SkillsTab({ t, cwd, onEdit, onImport, onWorkspace, onLoaded }: P
         {(list?.groups ?? []).map(group => <button key={group.key} type="button" className={css.facetChip}
           aria-pressed={levels.includes(group.key)} data-active={levels.includes(group.key) ? '' : undefined}
           onClick={() => { toggleLevel(group.key) }}>
-          {t(`panel.group.${group.key}` as SkillExplorerKey)}<span className={css.facetCount}>{group.skills.length}</span>
+          {groupTitle(group, t)}<span className={css.facetCount}>{group.skills.length}</span>
         </button>)}
       </div>
       <div className={css.facetRow}><span className={css.facetLabel}>{t('filter.status')}</span>
@@ -255,11 +291,11 @@ export function SkillsTab({ t, cwd, onEdit, onImport, onWorkspace, onLoaded }: P
         return <section className={css.group} key={group.key}>
           <button type="button" className={css.groupToggle} aria-expanded={expanded} onClick={() => { toggleGroup(group.key) }}>
             <span className={css.groupCaret} aria-hidden="true" />
-            <span className={css.groupTitleText}>{t(`panel.group.${group.key}` as SkillExplorerKey)}</span>
+            <span className={css.groupTitleText}>{groupTitle(group, t)}</span>
             <span className={css.count}>{t('list.count').replace('{count}', String(group.skills.length))}</span>
           </button>
           {expanded ? <p className={css.groupHint}>{t(`panel.groupHint.${group.key}` as SkillExplorerKey)}</p> : null}
-          {expanded ? group.skills.map(skill => <SkillRow key={skill.name} skill={skill} t={t} cwd={cwd}
+          {expanded ? group.skills.map(skill => <SkillRow key={`${skill.workspacePath ?? cwd ?? ''}:${skill.name}`} skill={skill} t={t} cwd={skill.workspacePath ?? cwd}
             onChanged={() => { void load() }} onEdit={onEdit} />) : null}
         </section>
       })}

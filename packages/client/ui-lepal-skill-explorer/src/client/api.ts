@@ -11,12 +11,15 @@ export interface SkillEntry {
   readonly modelInvocable: boolean
   readonly userInvocable: boolean
   readonly writable: boolean
+  readonly workspacePath?: string
+  readonly workspaceName?: string
 }
 
 /** One source group returned by the host. */
 export interface SkillGroup {
   readonly key: string
   readonly title: string
+  readonly hint?: string
   readonly skills: readonly SkillEntry[]
 }
 

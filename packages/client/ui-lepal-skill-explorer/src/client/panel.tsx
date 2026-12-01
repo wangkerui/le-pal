@@ -8,6 +8,7 @@ import css from './panel.module.css'
 
 type Translate = (key: SkillExplorerKey) => string
 type Tab = 'skills' | 'create' | 'import' | 'edit'
+type WorkspaceSelection = string | 'all' | undefined
 
 /** Full panel: the grouped list plus create, edit, and import tabs. */
 export function SkillExplorerPanel({ t }: { t: Translate }) {
@@ -16,32 +17,35 @@ export function SkillExplorerPanel({ t }: { t: Translate }) {
   const [loadingEdit, setLoadingEdit] = useState(false)
   const [error, setError] = useState('')
   const [workspaces, setWorkspaces] = useState<readonly WorkspaceItem[]>([])
-  const [workspace, setWorkspace] = useState<string>()
+  const [workspace, setWorkspace] = useState<WorkspaceSelection>()
+  const [editCwd, setEditCwd] = useState<string>()
   const [userRoot, setUserRoot] = useState('')
 
   const loaded = (list: { readonly workspaces: readonly WorkspaceItem[]; readonly cwd: string; readonly userRoot: string }): void => {
     setWorkspaces(list.workspaces)
     setUserRoot(list.userRoot)
-    setWorkspace(current => current !== undefined && list.workspaces.some(item => item.path === current) ? current : (list.cwd === '' ? undefined : list.cwd))
+    setWorkspace(current => current === 'all' || (current !== undefined && list.workspaces.some(item => item.path === current))
+      ? current
+      : (list.cwd === '' ? undefined : list.cwd))
   }
 
   const openEditor = (skill: SkillEntry): void => {
     setLoadingEdit(true)
     setError('')
-    readSkill(skill.name, workspace).then((detail) => { setEditing(detail); setTab('edit') }).catch((reason: unknown) => {
+    const cwd = skill.workspacePath ?? (workspace === 'all' ? undefined : workspace)
+    setEditCwd(cwd)
+    readSkill(skill.name, cwd).then((detail) => { setEditing(detail); setTab('edit') }).catch((reason: unknown) => {
       setError(reason instanceof Error ? reason.message : t('panel.error'))
     }).finally(() => { setLoadingEdit(false) })
   }
 
   const done = (): void => {
     setEditing(undefined)
+    setEditCwd(undefined)
     setTab('skills')
   }
 
-  const closeEditor = (): void => {
-    setEditing(undefined)
-    setTab('skills')
-  }
+  const closeEditor = done
 
   return <div className={css.panel} data-dsh-plugin="lepal-skill-explorer">
     <div className={css.panelHeader}>
@@ -61,19 +65,19 @@ export function SkillExplorerPanel({ t }: { t: Translate }) {
       {error === '' ? null : <p className={css.error} role="alert">{error}</p>}
       {loadingEdit ? <p className={css.empty}>{t('panel.loading')}</p> : null}
       <div className={css.tabPanel} hidden={tab !== 'skills'}>
-        <SkillsTab t={t} cwd={workspace} onEdit={openEditor} onImport={() => { setTab('import') }}
-          onWorkspace={setWorkspace} onLoaded={loaded} />
+        <SkillsTab t={t} cwd={workspace === 'all' ? undefined : workspace} all={workspace === 'all'} workspaces={workspaces}
+          onEdit={openEditor} onImport={() => { setTab('import') }} onWorkspace={setWorkspace} onLoaded={loaded} />
       </div>
       <div className={css.tabPanel} hidden={tab !== 'create'}>
-        <CreateTab t={t} cwd={workspace} workspaces={workspaces} userRoot={userRoot}
-          onWorkspace={setWorkspace} onSaved={done} onCancel={closeEditor} />
+        <CreateTab t={t} cwd={workspace === 'all' ? workspaces[0]?.path : workspace} workspaces={workspaces} userRoot={userRoot}
+          onWorkspace={workspace === 'all' ? () => {} : setWorkspace} onSaved={done} onCancel={closeEditor} />
       </div>
       <div className={css.tabPanel} hidden={tab !== 'import'}>
-        <ImportTab t={t} cwd={workspace} workspaces={workspaces} userRoot={userRoot}
-          onWorkspace={setWorkspace} onSaved={done} />
+        <ImportTab t={t} cwd={workspace === 'all' ? workspaces[0]?.path : workspace} workspaces={workspaces} userRoot={userRoot}
+          onWorkspace={workspace === 'all' ? () => {} : setWorkspace} onSaved={done} />
       </div>
       {editing === undefined ? null : <div className={css.tabPanel} hidden={tab !== 'edit'}>
-        <EditTab key={editing.path} t={t} skill={editing} {...(workspace === undefined ? {} : { cwd: workspace })}
+        <EditTab key={editing.path} t={t} skill={editing} {...(editCwd === undefined ? {} : { cwd: editCwd })}
           onSaved={done} onCancel={closeEditor} />
       </div>}
     </div>

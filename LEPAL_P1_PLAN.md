@@ -12,7 +12,7 @@ P1 只做三项：
 
 ## 当前实施状态
 
-P1-A 已加入 `packages/client/ui-lepal-feedback`，在侧栏底部 Settings 旁提供“意见反馈”入口并直接打开默认 HTTPS 收集页。P1-C1 已加入 `packages/client/ui-lepal-skill-explorer` 的包骨架、Host `SkillProvider`、Apache-2.0 归属文件和适配后的 `skill-creator`。P1-C2 已加入列表/详情 Host 路由、项目与用户 skill 扫描、侧栏入口和 Skills 面板。P1-C3 已加入 create、update、enable、trash、zip 导出、zip/目录导入、Workspace 切换与真实路径显示；`skill-reviewer` 已作为第二个 bundled skill 接入。
+P1-A 已加入 `packages/client/ui-lepal-feedback`，在侧栏底部 Settings 旁提供“意见反馈”入口并直接打开默认 HTTPS 收集页。P1-C1 已加入 `packages/client/ui-lepal-skill-explorer` 的包骨架、Host `SkillProvider`、Apache-2.0 归属文件和适配后的 `skill-creator`。P1-C2 已加入列表/详情 Host 路由、项目与用户 skill 扫描、侧栏入口和 Skills 面板。P1-C3 已加入 create、update、enable、trash、zip 导出、zip/目录导入、Workspace 切换、全部 Workspace 汇总视图与真实路径显示；`skill-reviewer` 已作为第二个 bundled skill 接入。
 
 ## 上游合并原则
 
@@ -62,7 +62,7 @@ packages/client/ui-lepal-feedback/
 
 验收：
 
-- Settings 显示 LePal feedback 行。
+- 侧栏底部与 Settings 并列显示“意见反馈”入口。
 - 无账号登录也能使用。
 - 点击只打开 HTTPS 收集页，不改变工作区状态。
 - 账号 UI 仍不存在。
@@ -156,7 +156,7 @@ packages/client/ui-lepal-skill-explorer/
 - 侧边栏 Skill Center 行。
 - 中心页面签：Skills、Import、Create、Edit。
 - Skills 按来源分组：bundled、project、user、custom、runtime。
-- 搜索、来源筛选、启用/禁用筛选、分组折叠。
+- 搜索、来源筛选、启用/禁用筛选、分组折叠、Workspace 切换和全部 Workspace 汇总。
 - 行操作：启用/禁用、复制为草稿、编辑、移入 `.trash`。
 - Create/Edit 读取和写入官方 `SKILL.md` 格式。
 - Import 首版同时支持 zip 和目录；zip 是默认选项，目录作为第二入口。浏览器端复用已有 `fflate` 解压，不新增另一套 zip 依赖。
@@ -167,7 +167,7 @@ packages/client/ui-lepal-skill-explorer/
 
 ### C3：Host 文件操作与安全
 
-- 列表只返回元数据；读取正文、创建、编辑、删除分别有独立操作。
+- 列表只返回元数据；读取正文、创建、编辑、删除、导出分别有独立操作。
 - 所有写路由先重新扫描，确认 skill name 和 path 与展示身份一致；拒绝任意路径和同名 fallback。
 - 删除只移动到 `.trash`，不永久删除。
 - 路由默认 loopback-only，复用 Host 的认证、Host/Origin 和浏览器会话策略。
@@ -189,7 +189,7 @@ packages/client/ui-lepal-skill-explorer/
 
 ## 验收
 
-- `ui-lepal-feedback` 在 Settings 可见，账号 UI 仍隐藏。
+- `ui-lepal-feedback` 在侧栏底部可见，账号 UI 仍隐藏。
 - 两个实验 bundle 在插件页隐藏，包本身仍存在。
 - Skill Explorer 在 Web 和 Desktop 显示同一侧栏入口和页面。
 - 内置 `skill-creator` 出现在 bundled 来源，模型和用户都能调用。
@@ -207,6 +207,8 @@ packages/client/ui-lepal-skill-explorer/
 - LePal 自有自动更新服务。
 - Python SDK/runtime 修改。
 - 整体移植旧 `le-pal-dev` 分支的 workflow 或 CI 策略。
+- 复制为模板：产品决定放弃。
+- 隐藏实验 bundle：本轮暂缓，保留包和插件页行为。
 
 ## 待确认
 
