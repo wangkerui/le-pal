@@ -1,6 +1,6 @@
 import { readInstallerLocales } from '../scripts/installer-locales.mjs'
 import { tmpdir } from 'node:os'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { Arch, Platform } from 'electron-builder'
 import { AppInfo, Packager } from 'app-builder-lib'
 import { expandMacro } from 'app-builder-lib/out/util/macroExpander.js'
@@ -38,10 +38,12 @@ describe('installer preparation preserves application dependencies', () => {
     expect(config.extraMetadata).toMatchObject({ dshDesktopAppId: 'com.lepal.harness', dshDesktopUpdatesDisabled: true })
     expect(config.extraMetadata).not.toHaveProperty('dshDesktopUpdateChannel')
     expect(config.publish).toBeNull()
-    const resources = (config.extraResources ?? []) as readonly { to?: string }[]
+    const resources = (config.extraResources ?? []) as readonly { from?: string; to?: string }[]
     for (const file of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'LEPAL_LEGAL.md', 'LEPAL_PRIVACY.md',
       'LEPAL_THIRD_PARTY_NOTICES.md']) {
-      expect(resources.some(resource => resource.to === `legal/${file}`)).toBe(true)
+      const resource = resources.find(candidate => candidate.to === `legal/${file}`)
+      expect(resource?.from).toBeDefined()
+      expect(existsSync(resource!.from!)).toBe(true)
     }
   })
 
