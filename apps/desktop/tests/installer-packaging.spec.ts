@@ -38,6 +38,11 @@ describe('installer preparation preserves application dependencies', () => {
     expect(config.extraMetadata).toMatchObject({ dshDesktopAppId: 'com.lepal.harness', dshDesktopUpdatesDisabled: true })
     expect(config.extraMetadata).not.toHaveProperty('dshDesktopUpdateChannel')
     expect(config.publish).toBeNull()
+    const resources = (config.extraResources ?? []) as readonly { to?: string }[]
+    for (const file of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'LEPAL_LEGAL.md', 'LEPAL_PRIVACY.md',
+      'LEPAL_THIRD_PARTY_NOTICES.md']) {
+      expect(resources.some(resource => resource.to === `legal/${file}`)).toBe(true)
+    }
   })
 
   it.each(['win32', 'darwin'] as const)('preserves installer metadata and dependency ownership on %s', async (platform) => {
