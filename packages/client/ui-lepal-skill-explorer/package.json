@@ -2,12 +2,13 @@
   "name": "@deepseek-ai/dsh-client-ui-lepal-skill-explorer",
   "description": "LePal skill explorer host package with bundled skill-authoring skills",
   "version": "0.2.2-rc.5",
-  "publishConfig": {
-    "access": "public"
+  "private": true,
+  "author": {
+    "name": "LePal"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
+    "url": "git+https://github.com/wangkerui/le-pal.git",
     "directory": "packages/client/ui-lepal-skill-explorer"
   },
   "type": "module",
