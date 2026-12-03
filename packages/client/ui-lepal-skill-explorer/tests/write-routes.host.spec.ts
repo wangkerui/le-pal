@@ -135,13 +135,18 @@ describe('LePal Skill Explorer write routes', () => {
     expect(result.status).toBe(400)
   })
 
-  it('imports a zip once and reports a duplicate on the second attempt', async () => {
+  it('imports a zip with explicit directory entries once and reports a duplicate on the second attempt', async () => {
     const source = '---\nname: imported-skill\ndescription: Imported\n---\n\n# Imported\n'
-    const archive = Buffer.from(zipSync({ 'imported-skill/SKILL.md': new TextEncoder().encode(source) })).toString('base64')
+    const archive = Buffer.from(zipSync({
+      'imported-skill/SKILL.md': new TextEncoder().encode(source),
+      'imported-skill/scripts/': new Uint8Array(),
+      'imported-skill/scripts/helper.py': new TextEncoder().encode('print("imported")\n'),
+    })).toString('base64')
     expect((await call('/api/lepal-skill-explorer/import', 'POST', { root: 'project', archive })).body)
       .toMatchObject({ imported: 1, skipped: 0 })
     expect((await call('/api/lepal-skill-explorer/import', 'POST', { root: 'project', archive })).body)
       .toMatchObject({ imported: 0, skipped: 1 })
     expect(await readFile(join(cwd, '.dsh', 'skills', 'imported-skill', 'SKILL.md'), 'utf8')).toContain('# Imported')
+    expect(await readFile(join(cwd, '.dsh', 'skills', 'imported-skill', 'scripts', 'helper.py'), 'utf8')).toBe('print("imported")\n')
   })
 })
