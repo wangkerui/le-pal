@@ -40,7 +40,7 @@ on:
         required: true
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: lepal-windows-desktop-package
@@ -183,6 +183,18 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+      - name: Tag lepal build
+        if: inputs.source_ref == 'le-pal-rc'
+        env:
+          PACKAGE_VERSION: ${{ steps.settings.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag $env:PACKAGE_VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh auth setup-git
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git push origin $env:PACKAGE_VERSION
+          exit $LASTEXITCODE
       - name: Summarize lepal build
         env:
           FORK_VERSION: ${{ steps.settings.outputs.fork_version }}
