@@ -85,6 +85,14 @@ afterEach(async () => {
 })
 
 describe('LePal Skill Explorer write routes', () => {
+  it('exports a bundled skill with its license and notice', async () => {
+    const exported = await callBinary(`/api/lepal-skill-explorer/export?name=skill-creator&cwd=${encodeURIComponent(cwd)}`)
+    expect(exported.status).toBe(200)
+    const archive = unzipSync(new Uint8Array(exported.body))
+    expect(archive['skill-creator/LICENSE.txt']).toBeDefined()
+    expect(archive['skill-creator/NOTICE']).toBeDefined()
+  })
+
   it('creates, edits, toggles, and trashes a project skill', async () => {
     const created = await call('/api/lepal-skill-explorer/create', 'POST', {
       root: 'project', name: 'demo-skill', description: 'First', content: '# Demo\n',

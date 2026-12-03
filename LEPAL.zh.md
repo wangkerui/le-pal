@@ -37,6 +37,14 @@ lepal plugin --profile web list
 
 自动更新默认关闭：打包版本不携带更新源、更新通道或强制更新策略，也不暴露 Web 更新设置。发布负责人可以在打包时选择 test 部署和显式配置的 LePal 自有 origin 来启用共享更新器，此时只写入强制更新策略，unsigned 构建仍不生成可用的更新源。production 部署和上游 DeepSeek 的 origin 会被拒绝。LePal 自有服务就绪前，更新器实现保持休眠。
 
+## P1 产品身份
+
+模型身份是 LePal：系统提示词和运行时上下文使用 LePal 名称；在描述继承实现时仍如实说明引擎是 DeepSeek Harness。Desktop 设置页的版本来自 `app.getVersion()`；LePal 不单独发布产品版本。
+
+上游产品分析和会话反馈遥测在 Desktop 与 Web composition 中默认关闭。实现和配置仍保留在源码中，供后续接入 LePal 自有收集端。
+
+三个 LePal 专属 Client 包标记为 private，不发布到 npm，只随 LePal 应用分发。
+
 ## 文档与合并策略
 
 不为品牌改写上游 README、包 README 和 `docs/` 文件。LePal 特有行为写入本补充文件、`LEPAL_P0_PLAN.md`、新增升级指南或新增包 README。只有共享契约变化、继续保留原文档会产生错误描述时，才修改上游文档。
@@ -63,6 +71,10 @@ Windows 命令在 Windows 环境执行。如果打包主机无法访问 GitHub�
 - [LEPAL_P0_PLAN.md](LEPAL_P0_PLAN.md) — 已确认决策、实施边界、命令与验收。
 - [LEPAL_P1_PLAN.md](LEPAL_P1_PLAN.md) — 已实施的 P1 范围、验收状态与延后事项。
 - [LEPAL_P0_DEFECTS.md](LEPAL_P0_DEFECTS.md) — 验收中发现的 P0 缺陷及处理结论。
+- [LEPAL_P1_IDENTITY_LEGAL_PLAN.md](LEPAL_P1_IDENTITY_LEGAL_PLAN.md) — P1 产品身份与法律归属方案。
+- [LEPAL_LEGAL.zh.md](LEPAL_LEGAL.zh.md) — 许可、归属、商标与分发边界。
+- [LEPAL_PRIVACY.zh.md](LEPAL_PRIVACY.zh.md) — 本地数据、模型请求、遥测默认值与反馈入口。
+- [NOTICE](NOTICE) 与 [LEPAL_THIRD_PARTY_NOTICES.md](LEPAL_THIRD_PARTY_NOTICES.md) — fork 归属和 LePal 专属第三方声明。
 - [LePal 命令指南](docs/upgrade-guide/v0.2.2-rc.5/lepal-cli-command/guide.zh.md) — 将脚本从 `dsh` 迁移到 `lepal`。
 - [LePal home 指南](docs/upgrade-guide/v0.2.2-rc.5/lepal-home-directory/guide.zh.md) — 手工把数据迁移到 `~/.lepal`。
 - [LePal Desktop 身份指南](docs/upgrade-guide/v0.2.2-rc.5/lepal-desktop-identity/guide.zh.md) — 与官方 DeepSeek Harness 共存。

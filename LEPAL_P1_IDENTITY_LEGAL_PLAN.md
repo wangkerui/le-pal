@@ -1,6 +1,16 @@
 # LePal P1-D / P1-E 方案：完整产品身份与文档法律归属
 
-状态：方案，未实施。基线为 `lepal/p1-product-experience` 顶端 `d55b6cf844`；建议分支为 `lepal/p1-identity-legal`。本文只定义范围和验收，不代表已经实现。
+状态：已确认并实施。基线为 `lepal/p1-product-experience` 顶端；实施分支为 `lepal/p1-identity-legal`。
+
+最终决策（2026-12-03）：
+
+1. 不引入独立产品版本；Desktop Settings 和 About 使用 `app.getVersion()`。
+2. 模型身份默认使用 LePal，不再自称 DeepSeek Harness。
+3. 上游遥测默认关闭，代码和配置保留。
+4. 版权和发布主体使用 `LePal`。
+5. 三个 LePal 包不发布到 npm，只随 LePal 应用分发。
+
+D1 中“独立产品版本”的备选方案未采用；其余工作包按本文范围实施。
 
 ## 范围
 
@@ -221,17 +231,17 @@ P1-E「文档与法律归属」：补齐 fork 来源、上游 MIT、Anthropic Ap
 
 | 编号 | 问题 | 建议 | 影响 |
 | --- | --- | --- | --- |
-| 1 | 是否引入独立 LePal 产品版本？版本号用什么？ | 引入；建议 `0.2.0-alpha` 或 `1.0.0`，由发布负责人定。 | D1、artifact 名、About、升级指南。 |
-| 2 | 模型自称 LePal，还是继续称 DeepSeek Harness？ | `LePal, built on DeepSeek Harness`。 | D2、模型快照、Creator 预设。 |
-| 3 | 上游产品分析和会话反馈遥测如何处理？ | 默认全部关闭，直到有 LePal 自有收集端。 | D3、隐私文档、反馈数据。 |
-| 4 | 版权/发布主体是谁？ | 提供公司或组织名；未定前用 `LePal contributors` 占位。 | NOTICE、About、安装器 publisher。 |
-| 5 | 三个 LePal 包是否发布到 npm？ | 暂不发布；标记 `private`/移除 public publishConfig，修正 repository。 | D5、E5、包元数据。 |
+| 1 | 是否引入独立 LePal 产品版本？版本号用什么？ | 不引入；Settings 和 About 使用 `app.getVersion()`（已定）。 | D1、artifact 名、About。 |
+| 2 | 模型自称 LePal，还是继续称 DeepSeek Harness？ | 默认 LePal，保留对上游引擎的如实说明（已定）。 | D2、模型快照。 |
+| 3 | 上游产品分析和会话反馈遥测如何处理？ | 默认全部关闭，代码保留（已定）。 | D3、隐私文档、反馈数据。 |
+| 4 | 版权/发布主体是谁？ | `LePal`（已定）。 | NOTICE、About、安装器 publisher。 |
+| 5 | 三个 LePal 包是否发布到 npm？ | 不发布；标记 `private`，随 LePal 应用分发（已定）。 | D5、E5、包元数据。 |
 | 6 | 隐私文档是公开材料还是内部说明？ | 公开双语版本，措辞保守。 | E2、发布评审。 |
 | 7 | 图标权利链是否已经确认？ | 先确认来源和授权，再写入法律文档。 | E7、品牌资产。 |
 
 ## 分支与提交
 
-分支 `lepal/p1-identity-legal` 已从 `d55b6cf844` 切出。建议提交拆分：
+分支 `lepal/p1-identity-legal` 已从 `lepal/p1-product-experience` 顶端切出。建议提交拆分：
 
 1. `docs(lepal): plan product identity and legal attribution`
 2. `test(lepal): add product identity invariants`

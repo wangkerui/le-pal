@@ -37,6 +37,14 @@ Account routes and account UI remain in the source tree but are disabled in the 
 
 Automatic updates are disabled by default: a packaged build carries no update feed, channel, or mandatory-update policy, and the Web update settings are not exposed. A packaging run may opt into the shared updater with the test deployment and an explicit LePal-owned origin, which embeds the mandatory-update policy while an unsigned build still produces no usable feed. Production deployments and upstream DeepSeek origins are rejected. The updater implementation stays dormant until that LePal service exists.
 
+## P1 product identity
+
+The model identity is LePal: the system prompt and the runtime-context lines name LePal, while the engine remains identified as DeepSeek Harness where the text describes the inherited implementation. The Desktop Settings version comes from `app.getVersion()`; LePal does not publish a separate product version.
+
+Upstream product analytics and session feedback telemetry are disabled by default in the Desktop and Web composition. Their implementations and configuration remain in the tree for a future LePal-owned collector.
+
+The three LePal-specific client packages are marked private, are not published to npm, and ship inside the LePal application.
+
 ## Documentation and merge policy
 
 Upstream README, package README, and `docs/` files are not rewritten for branding. Add LePal-specific behavior in this supplement, `LEPAL_P0_PLAN.md`, the new upgrade guides, or a new package README. Modify an upstream document only when a shared contract changed and leaving it unchanged would be factually unsafe.
@@ -63,6 +71,10 @@ Run the Windows command on Windows. If the packaging host cannot reach GitHub bu
 - [LEPAL_P0_PLAN.md](LEPAL_P0_PLAN.md) — accepted decisions, implementation boundary, commands, and acceptance.
 - [LEPAL_P1_PLAN.md](LEPAL_P1_PLAN.md) — implemented P1 product scope, verification state, and deferred work.
 - [LEPAL_P0_DEFECTS.md](LEPAL_P0_DEFECTS.md) — P0 defects found during acceptance and their handling decisions.
+- [LEPAL_P1_IDENTITY_LEGAL_PLAN.md](LEPAL_P1_IDENTITY_LEGAL_PLAN.md) — P1 product identity and legal-attribution plan.
+- [LEPAL_LEGAL.md](LEPAL_LEGAL.md) — licensing, attribution, trademarks, and distribution boundaries.
+- [LEPAL_PRIVACY.md](LEPAL_PRIVACY.md) — local data, model requests, telemetry defaults, and feedback entry.
+- [NOTICE](NOTICE) and [LEPAL_THIRD_PARTY_NOTICES.md](LEPAL_THIRD_PARTY_NOTICES.md) — fork attribution and LePal-specific third-party notices.
 - [LePal command guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-cli-command/guide.md) — migrating scripts from `dsh` to `lepal`.
 - [LePal home guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-home-directory/guide.md) — moving data to `~/.lepal` manually.
 - [LePal Desktop identity guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-desktop-identity/guide.md) — coexistence with official DeepSeek Harness.
