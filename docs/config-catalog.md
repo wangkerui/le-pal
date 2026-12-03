@@ -5111,6 +5111,8 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-jobs` | — | [`packages/client/ui-jobs/src/index.ts`](../packages/client/ui-jobs/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-layout` | — | [`packages/client/ui-layout/src/index.ts`](../packages/client/ui-layout/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-lepal-brand` | — | [`packages/client/ui-lepal-brand/src/index.ts`](../packages/client/ui-lepal-brand/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-lepal-feedback` | — | [`packages/client/ui-lepal-feedback/src/index.ts`](../packages/client/ui-lepal-feedback/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-lepal-skill-explorer` | `skills` | [`packages/client/ui-lepal-skill-explorer/src/index.ts`](../packages/client/ui-lepal-skill-explorer/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-message-feedback` | — | [`packages/client/ui-message-feedback/src/index.ts`](../packages/client/ui-message-feedback/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-model-selection` | — | [`packages/client/ui-model-selection/src/index.ts`](../packages/client/ui-model-selection/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-open-in-app` | — | [`packages/client/ui-open-in-app/src/index.ts`](../packages/client/ui-open-in-app/src/index.ts) |

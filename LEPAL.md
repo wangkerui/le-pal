@@ -27,7 +27,7 @@ lepal --profile headless "summarize this repository"
 lepal plugin --profile web list
 ```
 
-The default data directory is `~/.lepal`. LePal does not inspect, copy, migrate, or delete `~/.dsh`. Set `DSH_HOME` only when an explicit shared or alternate home is required.
+The default data directory is `~/.lepal`. LePal does not inspect, copy, migrate, or delete `~/.dsh`. Set `DSH_HOME` only when an explicit shared or alternate home is required. The first-use workspace directory is under `<Documents>/lepal`; the inherited workspace-controller README still describes the upstream path and is intentionally unchanged.
 
 ## P0 product behavior
 
@@ -36,6 +36,14 @@ The first run shows a one-time brand-only page with one Get started action. It p
 Account routes and account UI remain in the source tree but are disabled in the LePal Web and Desktop composition. Configure model providers later in Settings → Models. The existing credential and account implementations are retained so upstream merges do not need to resolve deleted modules.
 
 Automatic updates are disabled by default: a packaged build carries no update feed, channel, or mandatory-update policy, and the Web update settings are not exposed. A packaging run may opt into the shared updater with the test deployment and an explicit LePal-owned origin, which embeds the mandatory-update policy while an unsigned build still produces no usable feed. Production deployments and upstream DeepSeek origins are rejected. The updater implementation stays dormant until that LePal service exists.
+
+## P1 product identity
+
+The model identity is LePal: the system prompt and the runtime-context lines name LePal, while the engine remains identified as DeepSeek Harness where the text describes the inherited implementation. The Desktop Settings version comes from `app.getVersion()`; LePal does not publish a separate product version.
+
+Upstream product analytics and session feedback telemetry are disabled by default in the Desktop and Web composition and by the `lepal` CLI launcher. Their implementations and configuration remain in the tree for a future LePal-owned collector.
+
+The three LePal-specific client packages are marked private, are not published to npm, and ship inside the LePal application.
 
 ## Documentation and merge policy
 
@@ -61,7 +69,12 @@ Run the Windows command on Windows. If the packaging host cannot reach GitHub bu
 ## Documentation map
 
 - [LEPAL_P0_PLAN.md](LEPAL_P0_PLAN.md) — accepted decisions, implementation boundary, commands, and acceptance.
-- [LEPAL_P1_PLAN.md](LEPAL_P1_PLAN.md) — proposed product scope, merge costs, and decisions required before implementation.
+- [LEPAL_P1_PLAN.md](LEPAL_P1_PLAN.md) — implemented P1 product scope, verification state, and deferred work.
+- [LEPAL_P0_DEFECTS.md](LEPAL_P0_DEFECTS.md) — P0 defects found during acceptance and their handling decisions.
+- [LEPAL_P1_IDENTITY_LEGAL_PLAN.md](LEPAL_P1_IDENTITY_LEGAL_PLAN.md) — P1 product identity and legal-attribution plan.
+- [LEPAL_LEGAL.md](LEPAL_LEGAL.md) — licensing, attribution, trademarks, and distribution boundaries.
+- [LEPAL_PRIVACY.md](LEPAL_PRIVACY.md) — local data, model requests, telemetry defaults, and feedback entry.
+- [NOTICE](NOTICE) and [LEPAL_THIRD_PARTY_NOTICES.md](LEPAL_THIRD_PARTY_NOTICES.md) — fork attribution and LePal-specific third-party notices.
 - [LePal command guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-cli-command/guide.md) — migrating scripts from `dsh` to `lepal`.
 - [LePal home guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-home-directory/guide.md) — moving data to `~/.lepal` manually.
 - [LePal Desktop identity guide](docs/upgrade-guide/v0.2.2-rc.5/lepal-desktop-identity/guide.md) — coexistence with official DeepSeek Harness.
