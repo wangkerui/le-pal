@@ -19,7 +19,7 @@ LePal 默认把 home 放在 `~/.lepal`，其中包含 Session、工作区记录�
 - `desktop-product-telemetry` 和 `product-analytics` 处于禁用状态。
 - `session-telemetry-otel` 使用 `DISABLED` 模式。
 
-当前没有配置 LePal 自有收集端。以后启用任一链路都需要显式修改 composition 并记录 endpoint；上游 DeepSeek 收集端不是 LePal 的默认值。
+当前没有配置 LePal 自有收集端。以后启用任一链路都需要显式修改 composition 并记录 endpoint；LePal 不启用、也不记录上游 DeepSeek 收集端。
 
 ## 反馈入口
 

@@ -19,7 +19,7 @@ The upstream product analytics and session feedback telemetry implementations re
 - `desktop-product-telemetry` and `product-analytics` are disabled.
 - `session-telemetry-otel` runs in `DISABLED` mode.
 
-A LePal-owned collector is not configured. Enabling either path later requires an explicit composition change and a documented endpoint; the upstream DeepSeek collector is not a LePal default.
+A LePal-owned collector is not configured. Enabling either path later requires an explicit composition change and a documented endpoint; LePal does not enable or document an upstream DeepSeek collector.
 
 ## Feedback entry
 
