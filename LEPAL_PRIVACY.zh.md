@@ -21,6 +21,8 @@ LePal 默认把 home 放在 `~/.lepal`，其中包含 Session、工作区记录�
 
 当前没有配置 LePal 自有收集端。以后启用任一链路都需要显式修改 composition 并记录 endpoint；LePal 不启用、也不记录上游 DeepSeek 收集端。
 
+`lepal` CLI 启动器同样默认关闭会话遥测；只有显式把 `DSH_TELEMETRY_DISABLED` 设为空值才会重新启用。
+
 ## 反馈入口
 
 侧栏“意见反馈”会在系统浏览器中打开配置的 HTTPS 收集页。LePal 不会向该 URL 追加账号、设备、工作区或 Session 数据。该页面由第三方运营，适用其自己的条款和隐私政策。

@@ -21,6 +21,8 @@ The upstream product analytics and session feedback telemetry implementations re
 
 A LePal-owned collector is not configured. Enabling either path later requires an explicit composition change and a documented endpoint; LePal does not enable or document an upstream DeepSeek collector.
 
+The `lepal` CLI launcher also defaults the session-telemetry opt-out. Only an explicitly empty `DSH_TELEMETRY_DISABLED` value opts back in.
+
 ## Feedback entry
 
 The sidebar feedback entry opens the configured HTTPS collection page in your system browser. LePal does not append account, device, workspace, or session data to that URL. The page is operated by a third party and is governed by its own terms and privacy policy.

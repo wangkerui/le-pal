@@ -41,7 +41,7 @@ Automatic updates are disabled by default: a packaged build carries no update fe
 
 The model identity is LePal: the system prompt and the runtime-context lines name LePal, while the engine remains identified as DeepSeek Harness where the text describes the inherited implementation. The Desktop Settings version comes from `app.getVersion()`; LePal does not publish a separate product version.
 
-Upstream product analytics and session feedback telemetry are disabled by default in the Desktop and Web composition. Their implementations and configuration remain in the tree for a future LePal-owned collector.
+Upstream product analytics and session feedback telemetry are disabled by default in the Desktop and Web composition and by the `lepal` CLI launcher. Their implementations and configuration remain in the tree for a future LePal-owned collector.
 
 The three LePal-specific client packages are marked private, are not published to npm, and ship inside the LePal application.
 
