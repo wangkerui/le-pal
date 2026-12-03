@@ -74,7 +74,7 @@ export function SkillExplorerPanel({ t }: { t: Translate }) {
       </div>
       <div className={css.tabPanel} hidden={tab !== 'import'}>
         <ImportTab t={t} cwd={workspace === 'all' ? workspaces[0]?.path : workspace} workspaces={workspaces} userRoot={userRoot}
-          onWorkspace={workspace === 'all' ? () => {} : setWorkspace} onSaved={done} />
+          onWorkspace={workspace === 'all' ? () => {} : setWorkspace} />
       </div>
       {editing === undefined ? null : <div className={css.tabPanel} hidden={tab !== 'edit'}>
         <EditTab key={editing.path} t={t} skill={editing} {...(editCwd === undefined ? {} : { cwd: editCwd })}

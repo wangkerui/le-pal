@@ -313,6 +313,7 @@ export async function importSkills(input: {
     }
     try {
       for (const [file, bytes] of entries) {
+        if (file.endsWith('/')) continue
         if (prefix !== '' && !file.startsWith(`${prefix}/`)) continue
         if (prefix === '' && file !== skillFile && file.includes('/')) continue
         const relativePath = prefix === '' ? 'SKILL.md' : file.slice(prefix.length + 1)

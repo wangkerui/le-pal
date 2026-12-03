@@ -38,6 +38,42 @@ it('shows zip as the default import mode', async () => {
   expect(screen.getByLabelText('form.chooseZip')).toBeTruthy()
 })
 
+it('restores zip file selection after switching from directory mode', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+    cwd: '/workspace', userRoot: '/home/user/.lepal/skills', complete: true, groups: [],
+    workspaces: [{ id: 'ws', title: 'Workspace', path: '/workspace', projectRoot: '/workspace' }],
+  })))
+  render(<SkillExplorerPanel t={t} />)
+  fireEvent.click(await screen.findByRole('tab', { name: 'tab.import' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'form.mode.directory' }))
+  expect(screen.getByLabelText('form.chooseDirectory').hasAttribute('webkitdirectory')).toBe(true)
+  fireEvent.click(screen.getByRole('tab', { name: 'form.mode.zip' }))
+  const picker = screen.getByLabelText('form.chooseZip')
+  expect(picker.hasAttribute('webkitdirectory')).toBe(false)
+  expect(picker.hasAttribute('directory')).toBe(false)
+  expect(picker.getAttribute('accept')).toBe('.zip,application/zip')
+})
+
+it('keeps the import tab active and shows the report after importing', async () => {
+  const fetch = vi.fn(async (input: string) => input.includes('/list')
+    ? Response.json({
+      cwd: '/workspace', userRoot: '/home/user/.lepal/skills', complete: true, groups: [],
+      workspaces: [{ id: 'ws', title: 'Workspace', path: '/workspace', projectRoot: '/workspace' }],
+    })
+    : Response.json({ ok: true, imported: 1, skipped: 0, outcomes: [{ name: 'imported-skill', status: 'imported' }] }))
+  vi.stubGlobal('fetch', fetch)
+  render(<SkillExplorerPanel t={t} />)
+  fireEvent.click(await screen.findByRole('tab', { name: 'tab.import' }))
+  fireEvent.change(screen.getByLabelText('form.chooseZip'), {
+    target: { files: [new File(['zip'], 'imported-skill.zip', { type: 'application/zip' })] },
+  })
+  await waitFor(() => { expect(screen.getByRole('button', { name: 'form.import' })).toHaveProperty('disabled', false) })
+  fireEvent.click(screen.getByRole('button', { name: 'form.import' }))
+  await screen.findByText('imported-skill: imported')
+  expect(screen.getByRole('tab', { name: 'tab.import' }).getAttribute('aria-selected')).toBe('true')
+  expect(fetch).toHaveBeenCalledWith('api/lepal-skill-explorer/import', expect.objectContaining({ method: 'POST' }))
+})
+
 it('shows registered Workspace paths and the project skill directory', async () => {
   vi.stubGlobal('fetch', vi.fn(async (input: string) => input.includes('/list')
     ? Response.json({

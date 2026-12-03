@@ -25,7 +25,6 @@ interface ImportProps {
   readonly workspaces: readonly WorkspaceItem[]
   readonly userRoot: string
   readonly onWorkspace: (path: string) => void
-  readonly onSaved: () => void
 }
 
 /** The project skill directory for the selected Workspace. */
@@ -146,8 +145,8 @@ export function EditTab({ t, cwd, skill, onSaved, onCancel }: EditProps) {
   </form>
 }
 
-/** Import a zip by default; a directory is packed client-side into the same archive route. */
-export function ImportTab({ t, cwd: initialCwd, workspaces, userRoot, onWorkspace, onSaved }: ImportProps) {
+/** Import a zip or directory and keep its result report visible. */
+export function ImportTab({ t, cwd: initialCwd, workspaces, userRoot, onWorkspace }: ImportProps) {
   const [cwd, setCwd] = useState(initialCwd)
   const [root, setRoot] = useState<'user' | 'project'>('user')
   useEffect(() => { setCwd(initialCwd) }, [initialCwd])
@@ -159,8 +158,14 @@ export function ImportTab({ t, cwd: initialCwd, workspaces, userRoot, onWorkspac
   const directory = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    directory.current?.setAttribute('webkitdirectory', '')
-    directory.current?.setAttribute('directory', '')
+    const input = directory.current
+    if (input === null) return
+    input.setAttribute('webkitdirectory', '')
+    input.setAttribute('directory', '')
+    return () => {
+      input.removeAttribute('webkitdirectory')
+      input.removeAttribute('directory')
+    }
   }, [mode])
 
   const readZip = async (file: File | undefined): Promise<void> => {
@@ -186,7 +191,6 @@ export function ImportTab({ t, cwd: initialCwd, workspaces, userRoot, onWorkspac
     try {
       if (source === undefined) return
       setReport(await importSkills(root, source, cwd))
-      onSaved()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('form.error'))
     } finally { setBusy(false) }
