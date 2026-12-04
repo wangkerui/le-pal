@@ -43,7 +43,7 @@ The model identity is LePal: the system prompt and the runtime-context lines nam
 
 Upstream product analytics and session feedback telemetry are disabled by default in the Desktop and Web composition and by the `lepal` CLI launcher. Their implementations and configuration remain in the tree for a future LePal-owned collector.
 
-The three LePal-specific client packages are marked private, are not published to npm, and ship inside the LePal application.
+The three LePal-specific client packages ship inside the LePal application.
 
 ## Documentation and merge policy
 

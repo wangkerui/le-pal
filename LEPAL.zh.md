@@ -43,7 +43,7 @@ lepal plugin --profile web list
 
 上游产品分析和会话反馈遥测在 Desktop 与 Web composition 中默认关闭，`lepal` CLI 启动器也默认关闭。实现和配置仍保留在源码中，供后续接入 LePal 自有收集端。
 
-三个 LePal 专属 Client 包标记为 private，不发布到 npm，只随 LePal 应用分发。
+三个 LePal 专属 Client 包随 LePal 应用分发。
 
 ## 文档与合并策略
 

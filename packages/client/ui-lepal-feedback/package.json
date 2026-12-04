@@ -2,7 +2,6 @@
   "name": "@deepseek-ai/dsh-client-ui-lepal-feedback",
   "description": "LePal sidebar feedback entry that opens the collection form",
   "version": "0.2.2-rc.5",
-  "private": true,
   "author": {
     "name": "LePal"
   },

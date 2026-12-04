@@ -42,7 +42,7 @@ Inherited README files, package READMEs, and `docs/` pages describe the shared e
 
 ## Distribution
 
-LePal Desktop includes the root license, the notices, and the LePal legal and privacy pages under `legal/` in the application resources. The LePal-only packages are marked private and are not published to npm; they ship inside the LePal application.
+LePal Desktop includes the root license, the notices, and the LePal legal and privacy pages under `legal/` in the application resources. The LePal-only packages ship inside the LePal application.
 
 ## Data flows
 
