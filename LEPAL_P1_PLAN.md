@@ -16,7 +16,7 @@ P1 最初的三项：
 
 P1-A 已加入 `packages/client/ui-lepal-feedback`，在侧栏底部 Settings 旁提供“意见反馈”入口并直接打开默认 HTTPS 收集页。P1-C1 已加入 `packages/client/ui-lepal-skill-explorer` 的包骨架、Host `SkillProvider`、Apache-2.0 归属文件和适配后的 `skill-creator`。P1-C2 已加入列表/详情 Host 路由、项目与用户 skill 扫描、侧栏入口和 Skills 面板。P1-C3 已加入 create、update、enable、trash、zip 导出、zip/目录导入、Workspace 切换、全部 Workspace 汇总视图与真实路径显示；`skill-reviewer` 已作为第二个 bundled skill 接入。
 
-P1-D 已把模型身份、运行时上下文和 About 归属统一为 LePal；Desktop Settings 使用 `app.getVersion()`；上游产品分析和会话反馈遥测默认关闭但代码保留；三个 LePal 包标记为 private 并随应用分发。P1-E 已新增 `NOTICE`、`LEPAL_LEGAL.md`、`LEPAL_PRIVACY.md`、`LEPAL_THIRD_PARTY_NOTICES.md`，并让根许可和声明随 Desktop 的 `legal/` 资源分发。
+P1-D 已把模型身份、运行时上下文和 About 归属统一为 LePal；Desktop Settings 使用 `app.getVersion()`；上游产品分析和会话反馈遥测默认关闭但代码保留；三个 LePal 包作为 release family 成员随应用分发。P1-E 已新增 `NOTICE`、`LEPAL_LEGAL.md`、`LEPAL_PRIVACY.md`、`LEPAL_THIRD_PARTY_NOTICES.md`，并让根许可和声明随 Desktop 的 `legal/` 资源分发。
 
 ## 上游合并原则
 

@@ -8,7 +8,7 @@
 2. 模型身份默认使用 LePal，不再自称 DeepSeek Harness。
 3. 上游遥测默认关闭，代码和配置保留。
 4. 版权和发布主体使用 `LePal`。
-5. 三个 LePal 包不发布到 npm，只随 LePal 应用分发。
+5. 三个 LePal 包是 release family 成员，并随 LePal 应用分发。
 
 D1 中“独立产品版本”的备选方案未采用；其余工作包按本文范围实施。D2 的模型身份句和运行时上下文已改为 LePal；Creator 预设和 `dsh-doc` 仍以 DeepSeek Harness 指代被定制的上游引擎。
 
@@ -235,7 +235,7 @@ P1-E「文档与法律归属」：补齐 fork 来源、上游 MIT、Anthropic Ap
 | 2 | 模型自称 LePal，还是继续称 DeepSeek Harness？ | 默认 LePal，保留对上游引擎的如实说明（已定）。 | D2、模型快照。 |
 | 3 | 上游产品分析和会话反馈遥测如何处理？ | 默认全部关闭，代码保留（已定）。 | D3、隐私文档、反馈数据。 |
 | 4 | 版权/发布主体是谁？ | `LePal`（已定）。 | NOTICE、About、安装器 publisher。 |
-| 5 | 三个 LePal 包是否发布到 npm？ | 不发布；标记 `private`，随 LePal 应用分发（已定）。 | D5、E5、包元数据。 |
+| 5 | 三个 LePal 包是否发布到 npm？ | 保留在 release family 中，并随 LePal 应用分发（已定）。 | D5、E5、包元数据。 |
 | 6 | 隐私文档是公开材料还是内部说明？ | 公开双语版本，措辞保守。 | E2、发布评审。 |
 | 7 | 图标权利链是否已经确认？ | 先确认来源和授权，再写入法律文档。 | E7、品牌资产。 |
 
